@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Menu — BAKMI GOLEK</title>
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #f7f9fc;
+            --card-bg: #ffffff;
+            --brand-red: #e01e2b;
+            --brand-yellow: #f9d423;
+            --brand-green: #13a544;
+            --text-color: #2d3436;
+            --muted-text: #636e72;
+            --border-color: #dfe6e9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px 10px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-bg);
+            padding: 22px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            border: 2px solid #eef1f5;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            border-bottom: 3px solid var(--brand-yellow);
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-wrap {
+            width: 58px;
+            height: 58px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            overflow: hidden;
+        }
+
+        .brand-logo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .logo-fallback {
+            width: 100%;
+            height: 100%;
+            display: none;
+        }
+
+        .header-text h1 {
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: var(--brand-red);
+            line-height: 1.2;
+        }
+
+        .header-text p {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--muted-text);
+            margin-top: 2px;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 9px 14px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 0.86rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform 0.14s ease, opacity 0.14s ease;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            opacity: 0.92;
+        }
+
+        .btn-back { background: #2d3436; color: #ffffff; }
+        .btn-save { background: var(--brand-green); color: #ffffff; }
+        .btn-yellow { background: var(--brand-yellow); color: #2d3436; border: 1.5px solid #e6c014; }
+        .btn-danger { background: #e74c3c; color: #ffffff; }
+        .btn-subtle { background: #f1f2f6; color: var(--text-color); }
+
+        .status-badge {
+            font-size: 0.8rem;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1.5px solid #bfe8cb;
+            background: #edf9f1;
+            color: var(--brand-green);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-badge.unsaved {
+            border-color: #fde68a;
+            background: #fffbeb;
+            color: #d97706;
+        }
+
+        /* Tab Utama: Makanan vs Minuman */
+        .section-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #f1f2f6;
+            padding-bottom: 10px;
+        }
+
+        .section-tab {
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: 2px solid var(--border-color);
+            background: #f8fafc;
+            color: var(--text-color);
+            font-weight: 800;
+            font-size: 0.92rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-tab.active {
+            background: var(--brand-red);
+            border-color: var(--brand-red);
+            color: #ffffff;
+        }
+
+        /* Bar Kategori Makanan */
+        .category-panel {
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .category-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .category-panel-title {
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--text-color);
+        }
+
+        .category-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .category-actions .btn {
+            padding: 6px 10px;
+            font-size: 0.78rem;
+        }
+
+        .cat-pill-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .cat-pill {
+            padding: 7px 13px;
+            border-radius: 999px;
+            border: 2px solid var(--border-color);
+            background: #ffffff;
+            color: var(--text-color);
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .cat-pill.active {
+            background: var(--brand-yellow);
+            border-color: #d9b50f;
+            color: #2d3436;
+        }
+
+        .cat-count {
+            background: rgba(0, 0, 0, 0.08);
+            border-radius: 999px;
+            padding: 1px 7px;
+            font-size: 0.72rem;
+        }
+
+        /* Panel Editor Kolom Excel */
+        .editor-card {
+            border: 2px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+            background: #ffffff;
+        }
+
+        .editor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .editor-header h2 {
+            font-size: 1.08rem;
+            font-weight: 900;
+            color: var(--brand-red);
+        }
+
+        .line-counter {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: var(--brand-green);
+            background: #edf9f1;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .editor-tip {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--muted-text);
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .excel-editor-wrap {
+            display: flex;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #ffffff;
+            height: 320px;
+        }
+
+        .excel-editor-wrap:focus-within {
+            border-color: var(--brand-red);
+        }
+
+        .line-numbers {
+            width: 48px;
+            background: #f1f5f9;
+            border-right: 1.5px solid #cbd5e1;
+            padding: 10px 6px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.65;
+            color: #64748b;
+            text-align: right;
+            overflow: hidden;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .excel-textarea {
+            flex: 1;
+            border: none;
+            outline: none;
+            resize: none;
+            padding: 10px 12px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.65;
+            color: #1e293b;
+            white-space: pre;
+            overflow: auto;
+            tab-size: 4;
+        }
+
+        .editor-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* Daftar Pratinjau Chip untuk Hapus Cepat */
+        .preview-section {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 2px dashed #e2e8f0;
+        }
+
+        .preview-title {
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: var(--muted-text);
+            margin-bottom: 8px;
+        }
+
+        .chip-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .menu-chip {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 999px;
+            padding: 5px 8px 5px 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .menu-chip button {
+            border: none;
+            background: #fee2e2;
+            color: var(--brand-red);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            font-size: 0.85rem;
+            font-weight: 900;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .menu-chip button:hover {
+            background: var(--brand-red);
+            color: #ffffff;
+        }
+
+        .empty-chip-msg {
+            font-size: 0.82rem;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.58);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease;
+            padding: 12px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            padding: 22px 24px;
+            border-radius: 18px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.2);
+            border: 2px solid var(--border-color);
+        }
+
+        .modal-icon { font-size: 2.3rem; margin-bottom: 8px; }
+        .modal-title { font-size: 1.2rem; font-weight: 900; margin-bottom: 8px; }
+        .modal-message { font-size: 0.9rem; color: var(--muted-text); font-weight: 600; margin-bottom: 16px; line-height: 1.45; }
+
+        .modal-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            margin-bottom: 16px;
+            outline: none;
+            text-transform: uppercase;
+        }
+
+        .modal-input:focus {
+            border-color: var(--brand-red);
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-modal {
+            padding: 9px 16px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 800;
+            font-size: 0.88rem;
+            cursor: pointer;
+        }
+
+        .btn-modal-confirm { background: var(--brand-green); color: #ffffff; }
+        .btn-modal-danger { background: #d63031; color: #ffffff; }
+        .btn-modal-cancel { background: #dfe6e9; color: var(--text-color); }
+
+        @media (max-width: 600px) {
+            body { padding: 10px 6px; }
+            .container { padding: 14px 12px; border-radius: 14px; }
+            .logo-wrap { width: 46px; height: 46px; }
+            .header-text h1 { font-size: 1.15rem; }
+            .excel-editor-wrap { height: 260px; }
+            .section-tab { flex: 1; justify-content: center; padding: 9px 10px; font-size: 0.84rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <div class="header-brand">
+                <div class="logo-wrap">
+                    <img src="LOGO Bakmi Golek.png" alt="Logo Bakmi Golek" class="brand-logo"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                    <svg class="logo-fallback" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Bakmi Golek">
+                        <circle cx="100" cy="100" r="99" fill="#F9D423"/>
+                        <rect x="92" y="1" width="16" height="26" fill="#13A544"/>
+                        <rect x="122" y="3" width="16" height="24" fill="#E01E2B"/>
+                        <rect x="92" y="173" width="16" height="26" fill="#13A544"/>
+                        <rect x="122" y="173" width="16" height="24" fill="#E01E2B"/>
+                        <text x="100" y="92" text-anchor="middle" fill="#E01E2B" font-family="Georgia, serif" font-weight="900" font-size="48" textLength="126" lengthAdjust="spacingAndGlyphs">BAKMI</text>
+                        <text x="100" y="150" text-anchor="middle" fill="#E01E2B" font-family="Georgia, serif" font-weight="900" font-size="50" textLength="126" lengthAdjust="spacingAndGlyphs">GOLEK</text>
+                        <text x="64" y="174" text-anchor="middle" fill="#13A544" font-family="Nunito, sans-serif" font-weight="800" font-size="14">sejak 1984</text>
+                    </svg>
+                </div>
+                <div class="header-text">
+                    <h1>Edit Menu BAKMI GOLEK</h1>
+                    <p>Kelola kategori makanan, daftar makanan, dan daftar minuman</p>
+                </div>
+            </div>
+            <div class="status-badge" id="saveStatus">
+                <i class="fa-solid fa-cloud-check"></i> Tersinkron
+            </div>
+        </div>
+
+        <div class="top-bar">
+            <button type="button" class="btn btn-back" onclick="goBackHome()">
+                <i class="fa-solid fa-arrow-left"></i> Kembali ke Pemesanan
+            </button>
+            <button type="button" class="btn btn-save" onclick="saveCatalogToCloud(true)">
+                <i class="fa-solid fa-floppy-disk"></i> Simpan Semua Perubahan
+            </button>
+        </div>
+
+        <!-- Pilihan Jenis Menu -->
+        <div class="section-tabs">
+            <button type="button" class="section-tab active" id="tabMakanan" onclick="switchSection('makanan')">
+                <i class="fa-solid fa-bowl-food"></i> Menu Makanan (Kategori)
+            </button>
+            <button type="button" class="section-tab" id="tabMinuman" onclick="switchSection('minuman')">
+                <i class="fa-solid fa-mug-hot"></i> Menu Minuman
+            </button>
+        </div>
+
+        <!-- Pengelola Kategori (Hanya Tampil untuk Makanan) -->
+        <div class="category-panel" id="categoryPanel">
+            <div class="category-panel-header">
+                <div class="category-panel-title">Kategori Menu Makanan</div>
+                <div class="category-actions">
+                    <button type="button" class="btn btn-yellow" onclick="openAddCategoryModal()">
+                        <i class="fa-solid fa-plus"></i> Tambah Kategori
+                    </button>
+                    <button type="button" class="btn btn-subtle" onclick="openRenameCategoryModal()">
+                        <i class="fa-solid fa-pen"></i> Ubah Nama
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="openDeleteCategoryModal()">
+                        <i class="fa-solid fa-trash"></i> Hapus Kategori
+                    </button>
+                </div>
+            </div>
+            <div class="cat-pill-list" id="categoryPillList"></div>
+        </div>
+
+        <!-- Editor Format Kolom Excel -->
+        <div class="editor-card">
+            <div class="editor-header">
+                <h2 id="editorTitle">Daftar Menu: BAKMI</h2>
+                <span class="line-counter" id="lineCounter">0 menu</span>
+            </div>
+            <p class="editor-tip">
+                Cukup ketik atau <b>tempel (paste) langsung 1 kolom dari Excel / Spreadsheet</b>. Setiap baris dianggap 1 nama menu terpisah. Untuk menghapus menu, hapus barisnya atau klik tanda <b>&times;</b> pada daftar di bawah.
+            </p>
+
+            <div class="excel-editor-wrap">
+                <div class="line-numbers" id="lineNumbers">1</div>
+                <textarea class="excel-textarea" id="menuTextarea" spellcheck="false"
+                          placeholder="Ketik atau paste 1 menu per baris...&#10;Contoh:&#10;Bakmi Golek Spesial&#10;Bakmi Ayam Jamur&#10;Bakmi Pangsit Rebus"></textarea>
+            </div>
+
+            <div class="editor-toolbar">
+                <div class="toolbar-group">
+                    <button type="button" class="btn btn-subtle" onclick="sortCurrentLines()">
+                        <i class="fa-solid fa-arrow-down-a-z"></i> Urutkan A–Z
+                    </button>
+                    <button type="button" class="btn btn-subtle" onclick="removeDuplicateLines()">
+                        <i class="fa-solid fa-filter"></i> Hapus Duplikat
+                    </button>
+                    <button type="button" class="btn btn-subtle" onclick="confirmClearLines()">
+                        <i class="fa-solid fa-eraser"></i> Kosongkan
+                    </button>
+                </div>
+                <button type="button" class="btn btn-save" onclick="saveCatalogToCloud(true)">
+                    <i class="fa-solid fa-check"></i> Simpan Menu
+                </button>
+            </div>
+
+            <div class="preview-section">
+                <div class="preview-title">Daftar Menu di Kategori Ini (klik &times; untuk hapus cepat):</div>
+                <div class="chip-container" id="chipContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Dinamis -->
+    <div class="modal-overlay" id="customModal">
+        <div class="modal-box">
+            <div class="modal-icon" id="modalIcon">📝</div>
+            <div class="modal-title" id="modalTitle">Judul</div>
+            <div class="modal-message" id="modalMessage">Pesan</div>
+            <input type="text" class="modal-input" id="modalInput" style="display:none;" placeholder="Masukkan nama kategori...">
+            <div class="modal-buttons" id="modalButtons"></div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyA51cMtWZuIwnDpkklcR-WNnOn9QlCoLJc",
+            authDomain: "menu-5959b.firebaseapp.com",
+            databaseURL: "https://menu-5959b-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "menu-5959b",
+            storageBucket: "menu-5959b.firebasestorage.app",
+            messagingSenderId: "923952291645",
+            appId: "1:923952291645:web:63c78ed9cefc55eb566f54"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const STORAGE_CATALOG_KEY = "bakmi_golek_menu_catalog";
+
+        const defaultMenuCatalog = {
+            foodCategories: [
+                {
+                    id: "cat_bakmi",
+                    name: "BAKMI",
+                    items: ["Bakmi Golek Spesial", "Bakmi Ayam Jamur", "Bakmi Pangsit Rebus", "Bakmi Pangsit Goreng", "Bakmi Goreng Spesial", "Mie Ayam Bakso"]
+                },
+                {
+                    id: "cat_ayam",
+                    name: "AYAM",
+                    items: ["Ayam Bakar Madu", "Ayam Goreng Mentega", "Ayam Cah Jamur", "Ayam Kuluyuk"]
+                },
+                {
+                    id: "cat_sayur",
+                    name: "SAYUR",
+                    items: ["Cah Kangkung", "Capcay Goreng", "Capcay Kuah", "Sapo Tahu"]
+                },
+                {
+                    id: "cat_ruparupa",
+                    name: "RUPA-RUPA",
+                    items: ["Pangsit Goreng", "Lumpia Udang", "Fuyunghai", "Nasi Goreng Spesial", "Tahu Telur"]
+                }
+            ],
+            drinks: ["Es Teh Manis", "Teh Tawar Panas", "Es Jeruk Peras", "Jus Alpukat", "Jus Jambu", "Es Campur", "Air Mineral"]
+        };
+
+        function normalizeCatalog(raw) {
+            if (!raw || typeof raw !== 'object') {
+                return JSON.parse(JSON.stringify(defaultMenuCatalog));
+            }
+            const foodCategories = Array.isArray(raw.foodCategories) && raw.foodCategories.length > 0
+                ? raw.foodCategories.map((cat, idx) => ({
+                    id: String(cat.id || ('cat_' + idx)),
+                    name: String(cat.name || 'KATEGORI').trim(),
+                    items: Array.isArray(cat.items) ? cat.items.map(s => String(s).trim()).filter(Boolean) : []
+                }))
+                : JSON.parse(JSON.stringify(defaultMenuCatalog.foodCategories));
+
+            const drinks = Array.isArray(raw.drinks)
+                ? raw.drinks.map(s => String(s).trim()).filter(Boolean)
+                : [...defaultMenuCatalog.drinks];
+
+            return { foodCategories, drinks };
+        }
+
+        function loadStoredCatalog() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(STORAGE_CATALOG_KEY));
+                if (parsed) return normalizeCatalog(parsed);
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(defaultMenuCatalog));
+        }
+
+        let menuCatalog = loadStoredCatalog();
+        let activeSection = 'makanan'; // 'makanan' | 'minuman'
+        let activeCategoryId = menuCatalog.foodCategories[0].id;
+        let hasUnsavedChanges = false;
+
+        const textarea = document.getElementById('menuTextarea');
+        const lineNumbersEl = document.getElementById('lineNumbers');
+
+        function getActiveCategory() {
+            return menuCatalog.foodCategories.find(c => c.id === activeCategoryId) || menuCatalog.foodCategories[0];
+        }
+
+        function parseLines(rawText) {
+            return rawText
+                .replace(/\r\n/g, '\n')
+                .replace(/\r/g, '\n')
+                .split('\n')
+                .map(line => line.trim())
+                .filter(Boolean);
+        }
+
+        function setUnsavedState(flag) {
+            hasUnsavedChanges = flag;
+            const badge = document.getElementById('saveStatus');
+            if (flag) {
+                badge.classList.add('unsaved');
+                badge.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Belum disimpan`;
+            } else {
+                badge.classList.remove('unsaved');
+                badge.innerHTML = `<i class="fa-solid fa-cloud-check"></i> Tersimpan`;
+            }
+        }
+
+        function syncActiveDataFromTextarea() {
+            const parsed = parseLines(textarea.value);
+            if (activeSection === 'makanan') {
+                const cat = getActiveCategory();
+                if (cat) cat.items = parsed;
+            } else {
+                menuCatalog.drinks = parsed;
+            }
+        }
+
+        function renderLineNumbers() {
+            const totalLines = Math.max(1, textarea.value.split('\n').length);
+            let out = '';
+            for (let i = 1; i <= totalLines; i++) {
+                out += i + (i < totalLines ? '\n' : '');
+            }
+            lineNumbersEl.innerText = out;
+            lineNumbersEl.scrollTop = textarea.scrollTop;
+        }
+
+        function renderCategoryPills() {
+            const list = document.getElementById('categoryPillList');
+            list.innerHTML = '';
+
+            menuCatalog.foodCategories.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'cat-pill' + (cat.id === activeCategoryId ? ' active' : '');
+
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = cat.name;
+
+                const countSpan = document.createElement('span');
+                countSpan.className = 'cat-count';
+                countSpan.textContent = cat.items.length;
+
+                btn.appendChild(nameSpan);
+                btn.appendChild(countSpan);
+                btn.addEventListener('click', () => {
+                    syncActiveDataFromTextarea();
+                    activeCategoryId = cat.id;
+                    renderAll();
+                });
+
+                list.appendChild(btn);
+            });
+        }
+
+        function renderChips() {
+            const container = document.getElementById('chipContainer');
+            const items = activeSection === 'makanan'
+                ? (getActiveCategory() ? getActiveCategory().items : [])
+                : menuCatalog.drinks;
+
+            document.getElementById('lineCounter').textContent = `${items.length} menu`;
+            container.innerHTML = '';
+
+            if (items.length === 0) {
+                container.innerHTML = `<span class="empty-chip-msg">Belum ada menu di daftar ini. Ketik atau paste daftar menu di kotak atas.</span>`;
+                return;
+            }
+
+            items.forEach((name, idx) => {
+                const chip = document.createElement('span');
+                chip.className = 'menu-chip';
+
+                const text = document.createElement('span');
+                text.textContent = name;
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.innerHTML = '&times;';
+                delBtn.title = `Hapus ${name}`;
+                delBtn.addEventListener('click', () => {
+                    items.splice(idx, 1);
+                    textarea.value = items.join('\n');
+                    setUnsavedState(true);
+                    renderLineNumbers();
+                    if (activeSection === 'makanan') renderCategoryPills();
+                    renderChips();
+                });
+
+                chip.appendChild(text);
+                chip.appendChild(delBtn);
+                container.appendChild(chip);
+            });
+        }
+
+        function renderAll() {
+            document.getElementById('tabMakanan').classList.toggle('active', activeSection === 'makanan');
+            document.getElementById('tabMinuman').classList.toggle('active', activeSection === 'minuman');
+            document.getElementById('categoryPanel').style.display = activeSection === 'makanan' ? 'block' : 'none';
+
+            if (activeSection === 'makanan') {
+                const cat = getActiveCategory();
+                activeCategoryId = cat.id;
+                document.getElementById('editorTitle').textContent = `Daftar Menu: ${cat.name}`;
+                textarea.value = cat.items.join('\n');
+                renderCategoryPills();
+            } else {
+                document.getElementById('editorTitle').textContent = `Daftar Menu: MINUMAN`;
+                textarea.value = menuCatalog.drinks.join('\n');
+            }
+
+            renderLineNumbers();
+            renderChips();
+        }
+
+        function switchSection(section) {
+            if (section === activeSection) return;
+            syncActiveDataFromTextarea();
+            activeSection = section;
+            renderAll();
+        }
+
+        /* ================= TOOL EDITOR ================= */
+        textarea.addEventListener('input', () => {
+            syncActiveDataFromTextarea();
+            setUnsavedState(true);
+            renderLineNumbers();
+            if (activeSection === 'makanan') renderCategoryPills();
+            renderChips();
+        });
+
+        textarea.addEventListener('scroll', () => {
+            lineNumbersEl.scrollTop = textarea.scrollTop;
+        });
+
+        function sortCurrentLines() {
+            const lines = parseLines(textarea.value);
+            lines.sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+            textarea.value = lines.join('\n');
+            syncActiveDataFromTextarea();
+            setUnsavedState(true);
+            renderLineNumbers();
+            if (activeSection === 'makanan') renderCategoryPills();
+            renderChips();
+        }
+
+        function removeDuplicateLines() {
+            const lines = parseLines(textarea.value);
+            const seen = new Set();
+            const unique = [];
+            lines.forEach(line => {
+                const key = line.toLowerCase();
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    unique.push(line);
+                }
+            });
+            textarea.value = unique.join('\n');
+            syncActiveDataFromTextarea();
+            setUnsavedState(true);
+            renderLineNumbers();
+            if (activeSection === 'makanan') renderCategoryPills();
+            renderChips();
+        }
+
+        function confirmClearLines() {
+            showModal({
+                icon: "🗑️",
+                title: "Kosongkan Daftar Menu?",
+                message: "Semua baris pada kotak editor kategori ini akan dihapus. Perubahan belum permanen sampai Anda menekan <b>Simpan Menu</b>.",
+                buttons: [
+                    { text: "Batal", class: "btn-modal-cancel", onClick: closeModal },
+                    {
+                        text: "Kosongkan",
+                        class: "btn-modal-danger",
+                        onClick: () => {
+                            textarea.value = '';
+                            syncActiveDataFromTextarea();
+                            setUnsavedState(true);
+                            renderLineNumbers();
+                            if (activeSection === 'makanan') renderCategoryPills();
+                            renderChips();
+                            closeModal();
+                        }
+                    }
+                ]
+            });
+        }
+
+        /* ================= KELOLA KATEGORI MAKANAN ================= */
+        function openAddCategoryModal() {
+            syncActiveDataFromTextarea();
+            showModal({
+                icon: "➕",
+                title: "Tambah Kategori Makanan",
+                message: "Masukkan nama kategori baru (contoh: <b>NASI</b>, <b>KWETIAU</b>, <b>MINUMAN HANGAT</b>).",
+                inputValue: "",
+                inputPlaceholder: "NAMA KATEGORI",
+                buttons: [
+                    { text: "Batal", class: "btn-modal-cancel", onClick: closeModal },
+                    {
+                        text: "Tambah",
+                        class: "btn-modal-confirm",
+                        onClick: () => {
+                            const name = document.getElementById('modalInput').value.trim().toUpperCase();
+                            if (!name) return;
+                            const exists = menuCatalog.foodCategories.some(c => c.name.toLowerCase() === name.toLowerCase());
+                            if (exists) {
+                                alert("Nama kategori sudah ada.");
+                                return;
+                            }
+                            const newCat = { id: 'cat_' + Date.now(), name, items: [] };
+                            menuCatalog.foodCategories.push(newCat);
+                            activeCategoryId = newCat.id;
+                            setUnsavedState(true);
+                            renderAll();
+                            closeModal();
+                            textarea.focus();
+                        }
+                    }
+                ]
+            });
+        }
+
+        function openRenameCategoryModal() {
+            syncActiveDataFromTextarea();
+            const cat = getActiveCategory();
+            if (!cat) return;
+
+            showModal({
+                icon: "✏️",
+                title: "Ubah Nama Kategori",
+                message: `Ganti nama kategori <b>${cat.name}</b> menjadi:`,
+                inputValue: cat.name,
+                inputPlaceholder: "NAMA KATEGORI BARU",
+                buttons: [
+                    { text: "Batal", class: "btn-modal-cancel", onClick: closeModal },
+                    {
+                        text: "Simpan Nama",
+                        class: "btn-modal-confirm",
+                        onClick: () => {
+                            const newName = document.getElementById('modalInput').value.trim().toUpperCase();
+                            if (!newName) return;
+                            const duplicate = menuCatalog.foodCategories.some(c => c.id !== cat.id && c.name.toLowerCase() === newName.toLowerCase());
+                            if (duplicate) {
+                                alert("Nama kategori sudah digunakan.");
+                                return;
+                            }
+                            cat.name = newName;
+                            setUnsavedState(true);
+                            renderAll();
+                            closeModal();
+                        }
+                    }
+                ]
+            });
+        }
+
+        function openDeleteCategoryModal() {
+            syncActiveDataFromTextarea();
+            if (menuCatalog.foodCategories.length <= 1) {
+                showModal({
+                    icon: "ℹ️",
+                    title: "Tidak Dapat Dihapus",
+                    message: "Minimal harus ada <b>1 kategori makanan</b> yang tersisa.",
+                    buttons: [{ text: "OK", class: "btn-modal-confirm", onClick: closeModal }]
+                });
+                return;
+            }
+
+            const cat = getActiveCategory();
+            showModal({
+                icon: "⚠️",
+                title: "Hapus Kategori?",
+                message: `Kategori <b>${cat.name}</b> beserta <b>${cat.items.length} menu</b> di dalamnya akan dihapus.`,
+                buttons: [
+                    { text: "Batal", class: "btn-modal-cancel", onClick: closeModal },
+                    {
+                        text: "Hapus Kategori",
+                        class: "btn-modal-danger",
+                        onClick: () => {
+                            menuCatalog.foodCategories = menuCatalog.foodCategories.filter(c => c.id !== cat.id);
+                            activeCategoryId = menuCatalog.foodCategories[0].id;
+                            setUnsavedState(true);
+                            renderAll();
+                            closeModal();
+                        }
+                    }
+                ]
+            });
+        }
+
+        /* ================= SIMPAN & SINKRONISASI ================= */
+        async function saveCatalogToCloud(showAlert = false) {
+            syncActiveDataFromTextarea();
+            // Rapikan tampilan textarea agar baris kosong bersih
+            renderAll();
+
+            localStorage.setItem(STORAGE_CATALOG_KEY, JSON.stringify(menuCatalog));
+
+            const badge = document.getElementById('saveStatus');
+            badge.classList.remove('unsaved');
+            badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+
+            try {
+                await db.collection("orders").doc("menu_catalog").set({
+                    foodCategories: menuCatalog.foodCategories,
+                    drinks: menuCatalog.drinks,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                setUnsavedState(false);
+
+                if (showAlert) {
+                    showModal({
+                        icon: "✅",
+                        title: "Menu Berhasil Disimpan!",
+                        message: "Daftar kategori & menu telah tersimpan ke Cloud Firebase dan siap dipakai di halaman pemesanan.",
+                        buttons: [{ text: "OK", class: "btn-modal-confirm", onClick: closeModal }]
+                    });
+                }
+                return true;
+            } catch (error) {
+                console.error("Firebase Error:", error);
+                badge.innerHTML = `<i class="fa-solid fa-hard-drive"></i> Tersimpan Lokal`;
+                hasUnsavedChanges = false;
+                if (showAlert) {
+                    showModal({
+                        icon: "💾",
+                        title: "Tersimpan di Perangkat Ini",
+                        message: "Koneksi ke Cloud sedang terhambat, namun menu sudah tersimpan di memori lokal browser.",
+                        buttons: [{ text: "OK", class: "btn-modal-confirm", onClick: closeModal }]
+                    });
+                }
+                return false;
+            }
+        }
+
+        function goBackHome() {
+            if (!hasUnsavedChanges) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            showModal({
+                icon: "⚠️",
+                title: "Perubahan Belum Disimpan",
+                message: "Apakah Anda ingin menyimpan perubahan menu terlebih dahulu sebelum kembali ke halaman pemesanan?",
+                buttons: [
+                    { text: "Batal", class: "btn-modal-cancel", onClick: closeModal },
+                    {
+                        text: "Keluar Tanpa Simpan",
+                        class: "btn-modal-danger",
+                        onClick: () => { window.location.href = 'index.html'; }
+                    },
+                    {
+                        text: "Simpan & Kembali",
+                        class: "btn-modal-confirm",
+                        onClick: async () => {
+                            closeModal();
+                            await saveCatalogToCloud(false);
+                            window.location.href = 'index.html';
+                        }
+                    }
+                ]
+            });
+        }
+
+        /* ================= MODAL HELPER ================= */
+        function showModal({ icon, title, message, inputValue = null, inputPlaceholder = "", buttons = [] }) {
+            document.getElementById('modalIcon').innerHTML = icon;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').innerHTML = message;
+
+            const inputEl = document.getElementById('modalInput');
+            if (inputValue !== null) {
+                inputEl.style.display = 'block';
+                inputEl.value = inputValue;
+                inputEl.placeholder = inputPlaceholder;
+                setTimeout(() => inputEl.focus(), 60);
+            } else {
+                inputEl.style.display = 'none';
+            }
+
+            const btnBox = document.getElementById('modalButtons');
+            btnBox.innerHTML = '';
+            buttons.forEach(cfg => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `btn-modal ${cfg.class}`;
+                btn.textContent = cfg.text;
+                btn.onclick = cfg.onClick;
+                btnBox.appendChild(btn);
+            });
+
+            document.getElementById('customModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').classList.remove('active');
+        }
+
+        document.getElementById('modalInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const confirmBtn = document.querySelector('#modalButtons .btn-modal-confirm');
+                if (confirmBtn) confirmBtn.click();
+            }
+        });
+
+        /* ================= INISIALISASI ================= */
+        function init() {
+            renderAll();
+
+            db.collection("orders").doc("menu_catalog").onSnapshot((doc) => {
+                if (!hasUnsavedChanges && doc.exists) {
+                    menuCatalog = normalizeCatalog(doc.data());
+                    localStorage.setItem(STORAGE_CATALOG_KEY, JSON.stringify(menuCatalog));
+                    if (!menuCatalog.foodCategories.some(c => c.id === activeCategoryId)) {
+                        activeCategoryId = menuCatalog.foodCategories[0].id;
+                    }
+                    renderAll();
+                }
+            }, (error) => {
+                console.warn("Realtime listener katalog terhambat:", error);
+            });
+        }
+
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
