@@ -173,24 +173,6 @@
             100% { transform: scale(1); }
         }
 
-        .hint-bar {
-            font-size: 0.82rem;
-            font-weight: 700;
-            color: var(--muted-text);
-            background: #f8fafc;
-            border: 1.5px solid #e6ebf1;
-            border-radius: 10px;
-            padding: 8px 12px;
-            margin-bottom: 14px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .hint-bar i {
-            color: var(--brand-red);
-        }
-
         /* Tabel */
         .table-wrapper {
             width: 100%;
@@ -1021,7 +1003,7 @@
                     </div>
                     <div>
                         <h1>Rekap Total Menu BAKMI GOLEK</h1>
-                        <p>sejak 1984 &bull; Ringkasan Total Masakan &amp; Minuman (A–Z)</p>
+                        <p>Ringkasan Total Masakan &amp; Minuman (A–Z)</p>
                     </div>
                 </div>
                 <div class="print-meta-date" id="printTimestamp">Dicetak: -</div>
@@ -1104,8 +1086,7 @@
                     </div>
                     <div class="header-text">
                         <h1>Daftar Pemesanan Menu BAKMI GOLEK</h1>
-                        <p class="no-print">sejak 1984</p>
-                        <p class="print-only">sejak 1984 &bull; Rincian Pesanan per Pelanggan</p>
+                        <p class="print-only">Rincian Pesanan per Pelanggan</p>
                     </div>
                 </div>
                 <div class="autosave-status no-print" id="saveStatus">
@@ -1121,7 +1102,7 @@
                     <i class="fa-solid fa-trash"></i> HAPUS
                 </button>
                 <a href="edit-menu.html" class="btn btn-edit-menu">
-                    <i class="fa-solid fa-pen-to-square"></i> Edit Menu
+                    <i class="fa-solid fa-lock"></i> Edit Menu
                 </a>
                 <button class="btn btn-save-pdf" id="btnSavePdf" onclick="saveAsPDF()">
                     <i class="fa-solid fa-file-pdf"></i> SIMPAN PDF
@@ -1129,11 +1110,6 @@
                 <button class="btn btn-print" onclick="printOrders()">
                     <i class="fa-solid fa-print"></i> PRINT
                 </button>
-            </div>
-
-            <div class="hint-bar no-print">
-                <i class="fa-solid fa-circle-info"></i>
-                <span>Ketik nama langsung di kolom <b>Nama</b> (klik judul <b>Nama</b> untuk sortir A–Z / Z–A), lalu klik kolom <b>Makanan</b> atau <b>Minuman</b> untuk memilih menu dan jumlah (Qty 1–9).</span>
             </div>
 
             <div class="table-wrapper">
@@ -1572,7 +1548,6 @@
                 ctx.drawImage(imgEl, 0, 0, w, h);
                 return { dataUrl: canvas.toDataURL('image/png'), ratio };
             } catch (e) {
-                // Terjadi jika file dibuka via file:// sehingga canvas dianggap tainted
                 return null;
             }
         }
@@ -1670,7 +1645,7 @@
                 doc.setFont('helvetica', 'normal');
                 doc.setFontSize(8.8);
                 doc.setTextColor(60, 60, 60);
-                doc.text('sejak 1984 - Ringkasan Total Masakan & Minuman (A-Z)', marginX + 20, 24.5);
+                doc.text('Ringkasan Total Masakan & Minuman (A-Z)', marginX + 20, 24.5);
 
                 doc.setFontSize(7.8);
                 doc.text(`Dicetak: ${summary.timestampText}`, pageWidth - marginX, 24.5, { align: 'right' });
@@ -1831,7 +1806,7 @@
                 doc.setFont('helvetica', 'normal');
                 doc.setFontSize(8.8);
                 doc.setTextColor(60, 60, 60);
-                doc.text('sejak 1984 - Rincian Pesanan per Pelanggan', marginX + 20, 24.5);
+                doc.text('Rincian Pesanan per Pelanggan', marginX + 20, 24.5);
 
                 doc.setDrawColor(0, 0, 0);
                 doc.setLineWidth(0.5);
