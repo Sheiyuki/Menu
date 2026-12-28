@@ -12,6 +12,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
+    <!-- Library Ekspor PDF (jsPDF & AutoTable) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
     <style>
         :root {
             --bg-color: #f7f9fc;
@@ -150,11 +154,17 @@
             opacity: 0.92;
         }
 
+        .btn:disabled {
+            opacity: 0.7;
+            cursor: wait;
+            transform: none;
+        }
+
         .btn-add { background-color: var(--secondary-color); color: #ffffff; }
         .btn-delete-mode { background-color: #ff7675; color: #ffffff; }
         .btn-delete-active { background-color: #d63031; color: #ffffff; animation: pulse 1.4s infinite; }
         .btn-edit-menu { background-color: var(--brand-yellow); color: #2d3436; border: 1.5px solid #e6c014; }
-        .btn-save { background-color: var(--brand-red); color: #ffffff; }
+        .btn-save-pdf { background-color: var(--brand-red); color: #ffffff; }
         .btn-print { background-color: #2d3436; color: #ffffff; }
 
         @keyframes pulse {
@@ -212,6 +222,46 @@
             font-size: 0.88rem;
             border-bottom: 2px solid var(--border-color);
             vertical-align: middle;
+        }
+
+        /* Header Kolom Nama yang Bisa Diklik untuk Sortir */
+        th.sortable-col {
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s ease;
+        }
+
+        body:not(.delete-mode-active) th.sortable-col:hover {
+            background-color: #ffe2e2;
+        }
+
+        body.delete-mode-active th.sortable-col {
+            cursor: default;
+        }
+
+        .sortable-th-inner {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .sort-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #9aa5b1;
+        }
+
+        .sort-indicator.active {
+            color: var(--brand-red);
+            background: #ffffff;
+            border: 1px solid #f3b8bc;
+            padding: 1px 6px;
+            border-radius: 999px;
+            line-height: 1.3;
         }
 
         td {
@@ -276,9 +326,9 @@
         }
 
         .col-no { width: 42px; text-align: center; font-weight: 800; color: #9aa5b1; }
-        .col-nama { width: 24%; }
-        .col-makanan { width: 38%; }
-        .col-minuman { width: 38%; }
+        .col-nama { width: 26%; }
+        .col-makanan { width: 37%; }
+        .col-minuman { width: 37%; }
 
         /* Mode Hapus */
         body.delete-mode-active tr.row-item {
@@ -705,7 +755,9 @@
             .btn { padding: 8px 10px; font-size: 0.78rem; }
             th, td { padding: 8px 5px; font-size: 0.8rem; }
             .col-no { width: 32px; }
-            .col-nama { width: 25%; }
+            .col-nama { width: 27%; }
+            .col-makanan, .col-minuman { width: 36.5%; }
+            .sort-indicator.active { font-size: 0.64rem; padding: 1px 4px; }
             .menu-grid { grid-template-columns: 1fr; }
         }
 
@@ -969,7 +1021,7 @@
                     </div>
                     <div>
                         <h1>Rekap Total Menu BAKMI GOLEK</h1>
-                        <p>sejak 1984 &bull; Ringkasan Total Masakan &amp; Minuman</p>
+                        <p>sejak 1984 &bull; Ringkasan Total Masakan &amp; Minuman (A–Z)</p>
                     </div>
                 </div>
                 <div class="print-meta-date" id="printTimestamp">Dicetak: -</div>
@@ -1071,8 +1123,8 @@
                 <a href="edit-menu.html" class="btn btn-edit-menu">
                     <i class="fa-solid fa-pen-to-square"></i> Edit Menu
                 </a>
-                <button class="btn btn-save" onclick="manualSave()">
-                    <i class="fa-solid fa-floppy-disk"></i> SIMPAN
+                <button class="btn btn-save-pdf" id="btnSavePdf" onclick="saveAsPDF()">
+                    <i class="fa-solid fa-file-pdf"></i> SIMPAN PDF
                 </button>
                 <button class="btn btn-print" onclick="printOrders()">
                     <i class="fa-solid fa-print"></i> PRINT
@@ -1081,7 +1133,7 @@
 
             <div class="hint-bar no-print">
                 <i class="fa-solid fa-circle-info"></i>
-                <span>Ketik nama langsung di kolom <b>Nama</b>, lalu klik kolom <b>Makanan</b> atau <b>Minuman</b> untuk memilih menu dan jumlah (Qty 1–9).</span>
+                <span>Ketik nama langsung di kolom <b>Nama</b> (klik judul <b>Nama</b> untuk sortir A–Z / Z–A), lalu klik kolom <b>Makanan</b> atau <b>Minuman</b> untuk memilih menu dan jumlah (Qty 1–9).</span>
             </div>
 
             <div class="table-wrapper">
@@ -1089,7 +1141,16 @@
                     <thead>
                         <tr>
                             <th class="col-no">No.</th>
-                            <th class="col-nama"><i class="fa-solid fa-user no-print"></i> Nama</th>
+                            <th class="col-nama sortable-col" id="thNama"
+                                role="button" tabindex="0" aria-sort="none"
+                                title="Klik untuk sortir Nama (A–Z / Z–A)"
+                                onclick="toggleSortByName()"
+                                onkeydown="handleSortKeydown(event)">
+                                <div class="sortable-th-inner">
+                                    <span><i class="fa-solid fa-user no-print"></i> Nama</span>
+                                    <span class="sort-indicator no-print" id="namaSortIndicator"><i class="fa-solid fa-sort"></i></span>
+                                </div>
+                            </th>
                             <th class="col-makanan"><i class="fa-solid fa-bowl-food no-print"></i> Makanan</th>
                             <th class="col-minuman"><i class="fa-solid fa-mug-hot no-print"></i> Minuman</th>
                         </tr>
@@ -1256,6 +1317,9 @@
         let isPickerOpen = false;
         let selectedIndicesToDelete = new Set();
 
+        // State sortir manual kolom Nama: null | 'asc' (A-Z) | 'desc' (Z-A)
+        let nameSortDirection = null;
+
         // State Picker
         let pickerState = {
             rowIndex: null,
@@ -1276,17 +1340,56 @@
             return lines.map(l => escapeHtml(l)).join('<br>');
         }
 
-        function sortOrdersList() {
+        /* ================= SORTIR MANUAL KOLOM NAMA (A-Z / Z-A) ================= */
+        function handleSortKeydown(event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggleSortByName();
+            }
+        }
+
+        function toggleSortByName() {
+            if (isDeleteMode) return;
+
+            nameSortDirection = (nameSortDirection === 'asc') ? 'desc' : 'asc';
+
             orders.sort((a, b) => {
                 const na = (a.nama || '').trim();
                 const nb = (b.nama || '').trim();
+                if (!na && !nb) return 0;
                 if (!na && nb) return 1;
                 if (na && !nb) return -1;
-                return na.localeCompare(nb, 'id', { sensitivity: 'base' });
+                const cmp = na.localeCompare(nb, 'id', { sensitivity: 'base' });
+                return nameSortDirection === 'asc' ? cmp : -cmp;
             });
+
+            updateSortHeaderUI();
+            saveToLocalStorage();
+            renderTable();
+            triggerAutosave();
         }
 
-        /* ================= REKAP TOTAL MENU (HALAMAN 1 PRINT) ================= */
+        function updateSortHeaderUI() {
+            const thNama = document.getElementById('thNama');
+            const indicator = document.getElementById('namaSortIndicator');
+            if (!thNama || !indicator) return;
+
+            if (nameSortDirection === 'asc') {
+                thNama.setAttribute('aria-sort', 'ascending');
+                indicator.classList.add('active');
+                indicator.innerHTML = `<i class="fa-solid fa-arrow-up-a-z"></i> A–Z`;
+            } else if (nameSortDirection === 'desc') {
+                thNama.setAttribute('aria-sort', 'descending');
+                indicator.classList.add('active');
+                indicator.innerHTML = `<i class="fa-solid fa-arrow-down-z-a"></i> Z–A`;
+            } else {
+                thNama.setAttribute('aria-sort', 'none');
+                indicator.classList.remove('active');
+                indicator.innerHTML = `<i class="fa-solid fa-sort"></i>`;
+            }
+        }
+
+        /* ================= HITUNG REKAP TOTAL MENU (PRINT & PDF) ================= */
         function parseOrderEntries(rawText) {
             if (!rawText) return [];
             const parts = String(rawText)
@@ -1326,11 +1429,11 @@
 
         function buildFoodCategoryLookup() {
             const map = new Map();
-            menuCatalog.foodCategories.forEach((cat, catIdx) => {
+            menuCatalog.foodCategories.forEach(cat => {
                 cat.items.forEach(item => {
                     const key = item.replace(/\s+/g, ' ').trim().toLowerCase();
                     if (!map.has(key)) {
-                        map.set(key, { name: cat.name, order: catIdx });
+                        map.set(key, cat.name);
                     }
                 });
             });
@@ -1353,7 +1456,13 @@
             return Array.from(totals.values());
         }
 
-        function renderPrintSummary() {
+        function sortMenuAlphabetically(items) {
+            return items.sort((a, b) =>
+                a.name.localeCompare(b.name, 'id', { sensitivity: 'base', numeric: true })
+            );
+        }
+
+        function computeSummaryData() {
             const now = new Date();
             const timestampText = now.toLocaleString('id-ID', {
                 day: '2-digit',
@@ -1362,30 +1471,33 @@
                 hour: '2-digit',
                 minute: '2-digit'
             });
-            document.getElementById('printTimestamp').textContent = `Dicetak: ${timestampText}`;
 
             const totalPeople = orders.filter(o =>
                 (o.nama || '').trim() || (o.makanan || '').trim() || (o.minuman || '').trim()
             ).length;
 
-            // Agregasi & urutkan Makanan berdasarkan kategori lalu abjad
+            // Agregasi & urutkan Makanan murni A-Z berdasarkan nama menu
             const foodLookup = buildFoodCategoryLookup();
-            const foodTotals = aggregateOrders('makanan').map(item => {
-                const catInfo = foodLookup.get(item.name.toLowerCase()) || { name: 'Lainnya', order: 9999 };
-                return { ...item, category: catInfo.name, catOrder: catInfo.order };
-            });
-            foodTotals.sort((a, b) => {
-                if (a.catOrder !== b.catOrder) return a.catOrder - b.catOrder;
-                return a.name.localeCompare(b.name, 'id', { sensitivity: 'base' });
-            });
+            const foodTotals = sortMenuAlphabetically(
+                aggregateOrders('makanan').map(item => ({
+                    ...item,
+                    category: foodLookup.get(item.name.toLowerCase()) || 'Lainnya'
+                }))
+            );
 
-            // Agregasi & urutkan Minuman berdasarkan abjad
-            const drinkTotals = aggregateOrders('minuman');
-            drinkTotals.sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
+            // Agregasi & urutkan Minuman murni A-Z berdasarkan nama menu
+            const drinkTotals = sortMenuAlphabetically(aggregateOrders('minuman'));
 
             const totalFoodQty = foodTotals.reduce((sum, item) => sum + item.qty, 0);
             const totalDrinkQty = drinkTotals.reduce((sum, item) => sum + item.qty, 0);
 
+            return { now, timestampText, totalPeople, foodTotals, drinkTotals, totalFoodQty, totalDrinkQty };
+        }
+
+        function renderPrintSummary() {
+            const { timestampText, totalPeople, foodTotals, drinkTotals, totalFoodQty, totalDrinkQty } = computeSummaryData();
+
+            document.getElementById('printTimestamp').textContent = `Dicetak: ${timestampText}`;
             document.getElementById('statTotalPemesan').textContent = totalPeople;
             document.getElementById('statTotalMakanan').textContent = `${totalFoodQty}x`;
             document.getElementById('statTotalMinuman').textContent = `${totalDrinkQty}x`;
@@ -1433,9 +1545,378 @@
             window.print();
         }
 
-        /* ================= TABEL UTAMA ================= */
+        /* ================= EKSPOR FILE PDF (HALAMAN 1 REKAP A-Z + HALAMAN 2+ RINCIAN) ================= */
+        function getLogoDataUrlForPdf() {
+            try {
+                const imgEl = document.querySelector('.detail-order-page .brand-logo');
+                if (!imgEl || !imgEl.complete || imgEl.naturalWidth === 0 || imgEl.style.display === 'none') {
+                    return null;
+                }
+                const maxDim = 300;
+                const ratio = imgEl.naturalWidth / imgEl.naturalHeight;
+                let w = imgEl.naturalWidth;
+                let h = imgEl.naturalHeight;
+                if (w > maxDim || h > maxDim) {
+                    if (ratio >= 1) {
+                        w = maxDim;
+                        h = Math.round(maxDim / ratio);
+                    } else {
+                        h = maxDim;
+                        w = Math.round(maxDim * ratio);
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(imgEl, 0, 0, w, h);
+                return { dataUrl: canvas.toDataURL('image/png'), ratio };
+            } catch (e) {
+                // Terjadi jika file dibuka via file:// sehingga canvas dianggap tainted
+                return null;
+            }
+        }
+
+        function drawPdfLogo(doc, logoAsset, x, y, size) {
+            if (logoAsset && logoAsset.dataUrl) {
+                const r = logoAsset.ratio || 1;
+                let drawW = size;
+                let drawH = size;
+                if (r > 1) {
+                    drawH = size / r;
+                } else if (r < 1) {
+                    drawW = size * r;
+                }
+                const offsetX = x + (size - drawW) / 2;
+                const offsetY = y + (size - drawH) / 2;
+                doc.addImage(logoAsset.dataUrl, 'PNG', offsetX, offsetY, drawW, drawH);
+                return;
+            }
+
+            // Fallback vektor jika logo gambar tidak bisa dibaca
+            const cx = x + size / 2;
+            const cy = y + size / 2;
+            const radius = size / 2;
+
+            doc.setFillColor(249, 212, 35);
+            doc.circle(cx, cy, radius, 'F');
+
+            doc.setFillColor(19, 165, 68);
+            doc.rect(cx - size * 0.04, y + size * 0.01, size * 0.08, size * 0.11, 'F');
+            doc.rect(cx - size * 0.04, y + size * 0.88, size * 0.08, size * 0.11, 'F');
+
+            doc.setFillColor(224, 30, 43);
+            doc.rect(cx + size * 0.10, y + size * 0.02, size * 0.08, size * 0.10, 'F');
+            doc.rect(cx + size * 0.10, y + size * 0.88, size * 0.08, size * 0.10, 'F');
+
+            doc.setTextColor(224, 30, 43);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(size * 0.65);
+            doc.text('BAKMI', cx, cy - size * 0.02, { align: 'center' });
+            doc.text('GOLEK', cx, cy + size * 0.23, { align: 'center' });
+
+            doc.setTextColor(19, 165, 68);
+            doc.setFontSize(size * 0.21);
+            doc.text('sejak 1984', cx - size * 0.17, cy + size * 0.36, { align: 'center' });
+
+            doc.setTextColor(0, 0, 0);
+            doc.setDrawColor(0, 0, 0);
+            doc.setFillColor(255, 255, 255);
+        }
+
+        function saveAsPDF() {
+            const btnPdf = document.getElementById('btnSavePdf');
+            const originalHTML = btnPdf.innerHTML;
+
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showCustomModal(
+                    "⚠️",
+                    "Library PDF Belum Siap",
+                    "Fitur ekspor PDF otomatis memerlukan koneksi internet untuk memuat library PDF. Anda tetap dapat menyimpan PDF melalui dialog cetak browser.",
+                    [
+                        { text: "Tutup", class: "btn-modal-cancel", onClick: closeModal },
+                        { text: "Buka Dialog Cetak", class: "btn-modal-ok", onClick: () => { closeModal(); printOrders(); } }
+                    ]
+                );
+                return;
+            }
+
+            btnPdf.disabled = true;
+            btnPdf.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Membuat PDF...`;
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+                if (typeof doc.autoTable !== 'function') {
+                    throw new Error("Plugin AutoTable tidak tersedia.");
+                }
+
+                const summary = computeSummaryData();
+                const logoAsset = getLogoDataUrlForPdf();
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+                const marginX = 14;
+                const usableW = pageWidth - marginX * 2;
+
+                // ---------- HALAMAN 1: REKAP TOTAL MENU (A-Z) ----------
+                drawPdfLogo(doc, logoAsset, marginX, 12, 16);
+
+                doc.setTextColor(0, 0, 0);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14.5);
+                doc.text('Rekap Total Menu BAKMI GOLEK', marginX + 20, 19);
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.8);
+                doc.setTextColor(60, 60, 60);
+                doc.text('sejak 1984 - Ringkasan Total Masakan & Minuman (A-Z)', marginX + 20, 24.5);
+
+                doc.setFontSize(7.8);
+                doc.text(`Dicetak: ${summary.timestampText}`, pageWidth - marginX, 24.5, { align: 'right' });
+
+                doc.setDrawColor(0, 0, 0);
+                doc.setLineWidth(0.5);
+                doc.line(marginX, 31, pageWidth - marginX, 31);
+
+                // 3 Kotak Ringkasan
+                const boxGap = 4;
+                const boxW = (usableW - boxGap * 2) / 3;
+                const boxY = 35.5;
+                const boxH = 15.5;
+                const stats = [
+                    { label: 'TOTAL PEMESAN', value: String(summary.totalPeople) },
+                    { label: 'TOTAL PORSI MAKANAN', value: `${summary.totalFoodQty}x` },
+                    { label: 'TOTAL GELAS MINUMAN', value: `${summary.totalDrinkQty}x` }
+                ];
+
+                stats.forEach((stat, i) => {
+                    const bx = marginX + i * (boxW + boxGap);
+                    doc.setDrawColor(0, 0, 0);
+                    doc.setLineWidth(0.4);
+                    doc.rect(bx, boxY, boxW, boxH);
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(7);
+                    doc.setTextColor(70, 70, 70);
+                    doc.text(stat.label, bx + boxW / 2, boxY + 5.5, { align: 'center' });
+
+                    doc.setFontSize(12.5);
+                    doc.setTextColor(0, 0, 0);
+                    doc.text(stat.value, bx + boxW / 2, boxY + 12, { align: 'center' });
+                });
+
+                // Tabel Total Makanan
+                let currentY = boxY + boxH + 8;
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(10);
+                doc.setTextColor(0, 0, 0);
+                doc.text('TOTAL MAKANAN', marginX, currentY);
+
+                const foodRows = summary.foodTotals.length > 0
+                    ? summary.foodTotals.map((item, idx) => [
+                        String(idx + 1),
+                        item.name,
+                        item.category,
+                        `${item.qty}x`
+                    ])
+                    : [[{ content: 'Belum ada pesanan makanan', colSpan: 4, styles: { halign: 'center', fontStyle: 'italic', textColor: [90, 90, 90] } }]];
+
+                doc.autoTable({
+                    startY: currentY + 2.5,
+                    margin: { left: marginX, right: marginX, top: 14, bottom: 16 },
+                    theme: 'grid',
+                    head: [['No.', 'Nama Menu', 'Kategori', 'Total']],
+                    body: foodRows,
+                    foot: [[
+                        { content: 'Total Porsi Makanan', colSpan: 3, styles: { halign: 'right' } },
+                        { content: `${summary.totalFoodQty}x`, styles: { halign: 'center' } }
+                    ]],
+                    showHead: 'everyPage',
+                    showFoot: 'lastPage',
+                    styles: {
+                        font: 'helvetica',
+                        fontSize: 9.2,
+                        textColor: [0, 0, 0],
+                        lineColor: [0, 0, 0],
+                        lineWidth: 0.25,
+                        cellPadding: 2.6,
+                        valign: 'middle'
+                    },
+                    headStyles: {
+                        fillColor: [239, 239, 239],
+                        textColor: [0, 0, 0],
+                        fontStyle: 'bold'
+                    },
+                    footStyles: {
+                        fillColor: [245, 245, 245],
+                        textColor: [0, 0, 0],
+                        fontStyle: 'bold'
+                    },
+                    columnStyles: {
+                        0: { cellWidth: 14, halign: 'center' },
+                        1: { cellWidth: 'auto' },
+                        2: { cellWidth: 36, halign: 'center', fontSize: 8.2 },
+                        3: { cellWidth: 24, halign: 'center', fontStyle: 'bold', fontSize: 10 }
+                    }
+                });
+
+                // Tabel Total Minuman
+                currentY = doc.lastAutoTable.finalY + 9;
+                if (currentY > pageHeight - 42) {
+                    doc.addPage();
+                    currentY = 18;
+                }
+
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(10);
+                doc.setTextColor(0, 0, 0);
+                doc.text('TOTAL MINUMAN', marginX, currentY);
+
+                const drinkRows = summary.drinkTotals.length > 0
+                    ? summary.drinkTotals.map((item, idx) => [
+                        String(idx + 1),
+                        item.name,
+                        `${item.qty}x`
+                    ])
+                    : [[{ content: 'Belum ada pesanan minuman', colSpan: 3, styles: { halign: 'center', fontStyle: 'italic', textColor: [90, 90, 90] } }]];
+
+                doc.autoTable({
+                    startY: currentY + 2.5,
+                    margin: { left: marginX, right: marginX, top: 14, bottom: 16 },
+                    theme: 'grid',
+                    head: [['No.', 'Nama Menu', 'Total']],
+                    body: drinkRows,
+                    foot: [[
+                        { content: 'Total Gelas Minuman', colSpan: 2, styles: { halign: 'right' } },
+                        { content: `${summary.totalDrinkQty}x`, styles: { halign: 'center' } }
+                    ]],
+                    showHead: 'everyPage',
+                    showFoot: 'lastPage',
+                    styles: {
+                        font: 'helvetica',
+                        fontSize: 9.2,
+                        textColor: [0, 0, 0],
+                        lineColor: [0, 0, 0],
+                        lineWidth: 0.25,
+                        cellPadding: 2.6,
+                        valign: 'middle'
+                    },
+                    headStyles: {
+                        fillColor: [239, 239, 239],
+                        textColor: [0, 0, 0],
+                        fontStyle: 'bold'
+                    },
+                    footStyles: {
+                        fillColor: [245, 245, 245],
+                        textColor: [0, 0, 0],
+                        fontStyle: 'bold'
+                    },
+                    columnStyles: {
+                        0: { cellWidth: 14, halign: 'center' },
+                        1: { cellWidth: 'auto' },
+                        2: { cellWidth: 24, halign: 'center', fontStyle: 'bold', fontSize: 10 }
+                    }
+                });
+
+                // ---------- HALAMAN 2+: RINCIAN PESANAN PER PELANGGAN ----------
+                doc.addPage();
+                drawPdfLogo(doc, logoAsset, marginX, 12, 16);
+
+                doc.setTextColor(0, 0, 0);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14.5);
+                doc.text('Daftar Pemesanan Menu BAKMI GOLEK', marginX + 20, 19);
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.8);
+                doc.setTextColor(60, 60, 60);
+                doc.text('sejak 1984 - Rincian Pesanan per Pelanggan', marginX + 20, 24.5);
+
+                doc.setDrawColor(0, 0, 0);
+                doc.setLineWidth(0.5);
+                doc.line(marginX, 31, pageWidth - marginX, 31);
+
+                const orderRows = orders.length > 0
+                    ? orders.map((order, idx) => [
+                        String(idx + 1),
+                        (order.nama || '').trim(),
+                        String(order.makanan || '').split('\n').map(s => s.trim()).filter(Boolean).join('\n'),
+                        String(order.minuman || '').split('\n').map(s => s.trim()).filter(Boolean).join('\n')
+                    ])
+                    : [[{ content: 'Belum ada data pemesanan', colSpan: 4, styles: { halign: 'center', fontStyle: 'italic', textColor: [90, 90, 90] } }]];
+
+                doc.autoTable({
+                    startY: 36,
+                    margin: { left: marginX, right: marginX, top: 14, bottom: 16 },
+                    theme: 'grid',
+                    head: [['No.', 'Nama', 'Makanan', 'Minuman']],
+                    body: orderRows,
+                    showHead: 'everyPage',
+                    styles: {
+                        font: 'helvetica',
+                        fontSize: 9.2,
+                        textColor: [0, 0, 0],
+                        lineColor: [0, 0, 0],
+                        lineWidth: 0.25,
+                        cellPadding: 2.8,
+                        valign: 'top',
+                        overflow: 'linebreak'
+                    },
+                    headStyles: {
+                        fillColor: [239, 239, 239],
+                        textColor: [0, 0, 0],
+                        fontStyle: 'bold',
+                        valign: 'middle'
+                    },
+                    columnStyles: {
+                        0: { cellWidth: 13, halign: 'center' },
+                        1: { cellWidth: 41 },
+                        2: { cellWidth: 64 },
+                        3: { cellWidth: 64 }
+                    }
+                });
+
+                // Penomoran halaman di semua lembar
+                const totalPages = doc.getNumberOfPages();
+                for (let p = 1; p <= totalPages; p++) {
+                    doc.setPage(p);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(8);
+                    doc.setTextColor(100, 100, 100);
+                    doc.text(`Halaman ${p} dari ${totalPages}`, pageWidth - marginX, pageHeight - 8, { align: 'right' });
+                }
+
+                const pad = n => String(n).padStart(2, '0');
+                const d = summary.now;
+                const fileName = `Pemesanan-Bakmi-Golek-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.pdf`;
+                doc.save(fileName);
+
+                showCustomModal(
+                    "📄",
+                    "PDF Berhasil Disimpan!",
+                    `File <b>${escapeHtml(fileName)}</b> telah diunduh (Halaman 1: Rekap Total Menu A–Z, Halaman 2+: Rincian Pesanan).`,
+                    [{ text: "OK", class: "btn-modal-ok", onClick: closeModal }]
+                );
+            } catch (err) {
+                console.error("PDF Export Error:", err);
+                showCustomModal(
+                    "⚠️",
+                    "Gagal Membuat PDF Otomatis",
+                    "Terjadi kendala saat membuat file PDF langsung. Gunakan dialog cetak browser untuk menyimpan sebagai PDF.",
+                    [
+                        { text: "Tutup", class: "btn-modal-cancel", onClick: closeModal },
+                        { text: "Buka Dialog Cetak", class: "btn-modal-ok", onClick: () => { closeModal(); printOrders(); } }
+                    ]
+                );
+            } finally {
+                btnPdf.disabled = false;
+                btnPdf.innerHTML = originalHTML;
+            }
+        }
+
+        /* ================= TABEL UTAMA (TANPA SORTIR OTOMATIS) ================= */
         function renderTable() {
-            sortOrdersList();
             const tbody = document.getElementById('tableBody');
             tbody.innerHTML = '';
 
@@ -1451,7 +1932,7 @@
                 tdNo.className = 'col-no';
                 tdNo.textContent = index + 1;
 
-                // Kolom Nama (inline editable)
+                // Kolom Nama (inline editable, tidak disortir otomatis)
                 const tdNama = document.createElement('td');
                 tdNama.className = 'editable col-nama';
                 tdNama.contentEditable = isDeleteMode ? 'false' : 'true';
@@ -1460,6 +1941,8 @@
                 tdNama.addEventListener('blur', () => { isEditing = false; });
                 tdNama.addEventListener('input', () => {
                     orders[index].nama = tdNama.innerText.replace(/\n/g, ' ').trim();
+                    nameSortDirection = null;
+                    updateSortHeaderUI();
                     saveToLocalStorage();
                     triggerAutosave();
                 });
@@ -1485,6 +1968,7 @@
             });
 
             updateDeleteButtonUI();
+            updateSortHeaderUI();
             renderPrintSummary();
         }
 
@@ -1881,7 +2365,7 @@
             document.getElementById('customModal').classList.remove('active');
         }
 
-        /* ================= PENYIMPANAN & FIREBASE ================= */
+        /* ================= PENYIMPANAN OTOMATIS & FIREBASE ================= */
         function saveToLocalStorage() {
             localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(orders));
         }
@@ -1895,13 +2379,12 @@
 
             clearTimeout(autosaveTimer);
             autosaveTimer = setTimeout(() => {
-                pushToFirebase(false);
+                pushToFirebase();
             }, 900);
         }
 
-        async function pushToFirebase(showAlert = false) {
+        async function pushToFirebase() {
             try {
-                sortOrdersList();
                 saveToLocalStorage();
 
                 await db.collection("orders").doc("latest_menu").set({
@@ -1914,15 +2397,6 @@
                 statusEl.style.color = '#13a544';
                 statusEl.style.background = '#edf9f1';
                 statusEl.style.borderColor = '#bfe8cb';
-
-                if (showAlert) {
-                    showCustomModal(
-                        "💾",
-                        "Penyimpanan Berhasil!",
-                        "Data pemesanan berhasil disimpan ke Cloud Firebase!",
-                        [{ text: "OK", class: "btn-modal-ok", onClick: closeModal }]
-                    );
-                }
             } catch (error) {
                 console.error("Firebase Error:", error);
                 const statusEl = document.getElementById('saveStatus');
@@ -1930,25 +2404,14 @@
                 statusEl.style.color = '#2563eb';
                 statusEl.style.background = '#eff6ff';
                 statusEl.style.borderColor = '#bfdbfe';
-
-                if (showAlert) {
-                    showCustomModal(
-                        "💾",
-                        "Tersimpan di Memori Lokal",
-                        "Data tersimpan di perangkat ini.",
-                        [{ text: "OK", class: "btn-modal-ok", onClick: closeModal }]
-                    );
-                }
             }
-        }
-
-        function manualSave() {
-            pushToFirebase(true);
         }
 
         function addRow() {
             if (isDeleteMode) exitDeleteMode();
             orders.push({ nama: "", makanan: "", minuman: "" });
+            nameSortDirection = null;
+            updateSortHeaderUI();
             saveToLocalStorage();
             renderTable();
             triggerAutosave();
