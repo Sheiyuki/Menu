@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Edit Menu — BAKMI GOLEK</title>
     <!-- Google Fonts & FontAwesome Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -185,7 +188,6 @@
             border: 2px solid #eef1f5;
         }
 
-        /* Header */
         .header {
             display: flex;
             align-items: center;
@@ -305,7 +307,6 @@
             color: #d97706;
         }
 
-        /* Tab Utama: Makanan vs Minuman */
         .section-tabs {
             display: flex;
             gap: 8px;
@@ -334,7 +335,6 @@
             color: #ffffff;
         }
 
-        /* Bar Kategori Makanan */
         .category-panel {
             background: #f8fafc;
             border: 1.5px solid #e2e8f0;
@@ -402,7 +402,6 @@
             font-size: 0.72rem;
         }
 
-        /* Panel Editor Kolom Excel */
         .editor-card {
             border: 2px solid var(--border-color);
             border-radius: 14px;
@@ -500,7 +499,6 @@
             flex-wrap: wrap;
         }
 
-        /* Daftar Pratinjau Chip untuk Hapus Cepat */
         .preview-section {
             margin-top: 18px;
             padding-top: 14px;
@@ -559,7 +557,6 @@
             font-weight: 700;
         }
 
-        /* Modal */
         .modal-overlay {
             position: fixed;
             inset: 0;
@@ -671,8 +668,8 @@
 </head>
 <body>
 
-    <!-- ================= GERBANG LOGIN ADMIN ================= -->
-    <div class="login-gate" id="loginGate" style="display: none;">
+    <!-- ================= GERBANG LOGIN ADMIN (TAMPIL DEFAULT / TERKUNCI) ================= -->
+    <div class="login-gate" id="loginGate">
         <div class="login-logo">
             <img src="LOGO Bakmi Golek.png" alt="Logo Bakmi Golek" class="brand-logo"
                  onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -715,7 +712,7 @@
         </a>
     </div>
 
-    <!-- ================= HALAMAN UTAMA EDIT MENU (TERKUNCI SEBELUM LOGIN) ================= -->
+    <!-- ================= HALAMAN UTAMA EDIT MENU (TERKUNCI DEFAULT) ================= -->
     <div class="container" id="adminApp" style="display: none;">
         <div class="header">
             <div class="header-brand">
@@ -760,7 +757,6 @@
             </button>
         </div>
 
-        <!-- Pilihan Jenis Menu -->
         <div class="section-tabs">
             <button type="button" class="section-tab active" id="tabMakanan" onclick="switchSection('makanan')">
                 <i class="fa-solid fa-bowl-food"></i> Menu Makanan (Kategori)
@@ -770,7 +766,6 @@
             </button>
         </div>
 
-        <!-- Pengelola Kategori (Hanya Tampil untuk Makanan) -->
         <div class="category-panel" id="categoryPanel">
             <div class="category-panel-header">
                 <div class="category-panel-title">Kategori Menu Makanan</div>
@@ -789,7 +784,6 @@
             <div class="cat-pill-list" id="categoryPillList"></div>
         </div>
 
-        <!-- Editor Format Kolom Excel -->
         <div class="editor-card">
             <div class="editor-header">
                 <h2 id="editorTitle">Daftar Menu: BAKMI</h2>
@@ -887,14 +881,17 @@
 
         const STORAGE_CATALOG_KEY = "bakmi_golek_menu_catalog";
         const STORAGE_ADMIN_AUTH_KEY = "bakmi_golek_admin_auth_cfg";
-        const SESSION_AUTH_KEY = "bakmi_golek_admin_session";
-        const SESSION_ADMIN_ID_KEY = "bakmi_golek_admin_id";
+        const LEGACY_SESSION_AUTH_KEY = "bakmi_golek_admin_session";
+        const LEGACY_SESSION_ADMIN_ID_KEY = "bakmi_golek_admin_id";
 
-        // Kredensial default awal (dipakai selama belum diubah lewat tombol "Akun Admin")
         const DEFAULT_ADMIN_CRED = {
             id: "admin",
             pass: "admin123"
         };
+
+        // Status login hanya di memori: selalu terkunci ulang saat halaman dibuka/refresh/kembali
+        let isAuthenticated = false;
+        let currentAdminId = DEFAULT_ADMIN_CRED.id;
 
         const defaultMenuCatalog = {
             foodCategories: [
@@ -928,6 +925,21 @@
             return div.innerHTML;
         }
 
+        function clearLegacySessionKeys() {
+            try {
+                sessionStorage.removeItem(LEGACY_SESSION_AUTH_KEY);
+                sessionStorage.removeItem(LEGACY_SESSION_ADMIN_ID_KEY);
+            } catch (e) {}
+        }
+
+        function ensureAuthenticated() {
+            if (!isAuthenticated) {
+                executeLogout();
+                return false;
+            }
+            return true;
+        }
+
         /* ================= AUTENTIKASI ADMIN ================= */
         function hasWebCrypto() {
             return Boolean(window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined');
@@ -949,7 +961,13 @@
 
         async function fetchStoredAdminAuth() {
             try {
-                const snap = await db.collection("orders").doc("admin_auth").get();
+                const timeoutPromise = new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error("TIMEOUT")), 5000)
+                );
+                const snap = await Promise.race([
+                    db.collection("orders").doc("admin_auth").get(),
+                    timeoutPromise
+                ]);
                 if (snap.exists && snap.data() && snap.data().id && snap.data().passHash && snap.data().salt) {
                     const cfg = {
                         id: String(snap.data().id).trim(),
@@ -1033,16 +1051,19 @@
                 const passMatches = await verifyPassword(passInput, storedCfg);
 
                 if (idMatches && passMatches) {
-                    sessionStorage.setItem(SESSION_AUTH_KEY, 'true');
-                    sessionStorage.setItem(SESSION_ADMIN_ID_KEY, expectedId);
+                    isAuthenticated = true;
+                    currentAdminId = expectedId;
+                    clearLegacySessionKeys();
                     document.getElementById('loginPassword').value = '';
                     enterAdminApp();
                 } else {
+                    isAuthenticated = false;
                     showInlineError('loginError', 'ID Admin atau Password salah.');
                     document.getElementById('loginPassword').value = '';
                     document.getElementById('loginPassword').focus();
                 }
             } catch (err) {
+                isAuthenticated = false;
                 if (err.message === 'NO_WEB_CRYPTO') {
                     showInlineError('loginError', 'Browser ini memerlukan koneksi HTTPS (misalnya GitHub Pages) atau localhost untuk memverifikasi password.');
                 } else {
@@ -1063,6 +1084,11 @@
         }
 
         function enterAdminApp() {
+            if (!isAuthenticated) {
+                showLoginGate();
+                return;
+            }
+
             document.getElementById('loginGate').style.display = 'none';
             document.getElementById('adminApp').style.display = 'block';
             menuCatalog = loadStoredCatalog();
@@ -1079,7 +1105,7 @@
             }
 
             unsubscribeCatalog = db.collection("orders").doc("menu_catalog").onSnapshot((doc) => {
-                if (!hasUnsavedChanges && doc.exists) {
+                if (isAuthenticated && !hasUnsavedChanges && doc.exists) {
                     menuCatalog = normalizeCatalog(doc.data());
                     localStorage.setItem(STORAGE_CATALOG_KEY, JSON.stringify(menuCatalog));
                     if (!menuCatalog.foodCategories.some(c => c.id === activeCategoryId)) {
@@ -1126,16 +1152,23 @@
                 unsubscribeCatalog();
                 unsubscribeCatalog = null;
             }
-            sessionStorage.removeItem(SESSION_AUTH_KEY);
-            sessionStorage.removeItem(SESSION_ADMIN_ID_KEY);
+            isAuthenticated = false;
+            currentAdminId = DEFAULT_ADMIN_CRED.id;
             hasUnsavedChanges = false;
+            clearLegacySessionKeys();
+            closeAccountModal();
+            closeModal();
+            textarea.value = '';
+            document.getElementById('chipContainer').innerHTML = '';
+            document.getElementById('categoryPillList').innerHTML = '';
             showLoginGate();
         }
 
         function openAccountModal() {
+            if (!ensureAuthenticated()) return;
             clearInlineError('accountError');
             document.getElementById('accCurrentPass').value = '';
-            document.getElementById('accNewId').value = sessionStorage.getItem(SESSION_ADMIN_ID_KEY) || DEFAULT_ADMIN_CRED.id;
+            document.getElementById('accNewId').value = currentAdminId || DEFAULT_ADMIN_CRED.id;
             document.getElementById('accNewPass').value = '';
             document.getElementById('accConfirmPass').value = '';
             document.getElementById('accountModal').classList.add('active');
@@ -1148,6 +1181,7 @@
 
         async function handleSaveAdminAccount(event) {
             event.preventDefault();
+            if (!ensureAuthenticated()) return;
             clearInlineError('accountError');
 
             const currentPass = document.getElementById('accCurrentPass').value;
@@ -1194,7 +1228,7 @@
                     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
 
-                sessionStorage.setItem(SESSION_ADMIN_ID_KEY, newId);
+                currentAdminId = newId;
                 closeAccountModal();
                 showModal({
                     icon: "✅",
@@ -1240,7 +1274,7 @@
         }
 
         let menuCatalog = loadStoredCatalog();
-        let activeSection = 'makanan'; // 'makanan' | 'minuman'
+        let activeSection = 'makanan';
         let activeCategoryId = menuCatalog.foodCategories[0].id;
         let hasUnsavedChanges = false;
         let unsubscribeCatalog = null;
@@ -1274,6 +1308,7 @@
         }
 
         function syncActiveDataFromTextarea() {
+            if (!isAuthenticated) return;
             const parsed = parseLines(textarea.value);
             if (activeSection === 'makanan') {
                 const cat = getActiveCategory();
@@ -1312,6 +1347,7 @@
                 btn.appendChild(nameSpan);
                 btn.appendChild(countSpan);
                 btn.addEventListener('click', () => {
+                    if (!ensureAuthenticated()) return;
                     syncActiveDataFromTextarea();
                     activeCategoryId = cat.id;
                     renderAll();
@@ -1347,6 +1383,7 @@
                 delBtn.innerHTML = '&times;';
                 delBtn.title = `Hapus ${name}`;
                 delBtn.addEventListener('click', () => {
+                    if (!ensureAuthenticated()) return;
                     items.splice(idx, 1);
                     textarea.value = items.join('\n');
                     setUnsavedState(true);
@@ -1362,6 +1399,7 @@
         }
 
         function renderAll() {
+            if (!isAuthenticated) return;
             document.getElementById('tabMakanan').classList.toggle('active', activeSection === 'makanan');
             document.getElementById('tabMinuman').classList.toggle('active', activeSection === 'minuman');
             document.getElementById('categoryPanel').style.display = activeSection === 'makanan' ? 'block' : 'none';
@@ -1382,6 +1420,7 @@
         }
 
         function switchSection(section) {
+            if (!ensureAuthenticated()) return;
             if (section === activeSection) return;
             syncActiveDataFromTextarea();
             activeSection = section;
@@ -1390,6 +1429,7 @@
 
         /* ================= TOOL EDITOR ================= */
         textarea.addEventListener('input', () => {
+            if (!ensureAuthenticated()) return;
             syncActiveDataFromTextarea();
             setUnsavedState(true);
             renderLineNumbers();
@@ -1402,6 +1442,7 @@
         });
 
         function sortCurrentLines() {
+            if (!ensureAuthenticated()) return;
             const lines = parseLines(textarea.value);
             lines.sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
             textarea.value = lines.join('\n');
@@ -1413,6 +1454,7 @@
         }
 
         function removeDuplicateLines() {
+            if (!ensureAuthenticated()) return;
             const lines = parseLines(textarea.value);
             const seen = new Set();
             const unique = [];
@@ -1432,6 +1474,7 @@
         }
 
         function confirmClearLines() {
+            if (!ensureAuthenticated()) return;
             showModal({
                 icon: "🗑️",
                 title: "Kosongkan Daftar Menu?",
@@ -1442,6 +1485,7 @@
                         text: "Kosongkan",
                         class: "btn-modal-danger",
                         onClick: () => {
+                            if (!ensureAuthenticated()) return;
                             textarea.value = '';
                             syncActiveDataFromTextarea();
                             setUnsavedState(true);
@@ -1457,6 +1501,7 @@
 
         /* ================= KELOLA KATEGORI MAKANAN ================= */
         function openAddCategoryModal() {
+            if (!ensureAuthenticated()) return;
             syncActiveDataFromTextarea();
             showModal({
                 icon: "➕",
@@ -1470,6 +1515,7 @@
                         text: "Tambah",
                         class: "btn-modal-confirm",
                         onClick: () => {
+                            if (!ensureAuthenticated()) return;
                             const name = document.getElementById('modalInput').value.trim().toUpperCase();
                             if (!name) return;
                             const exists = menuCatalog.foodCategories.some(c => c.name.toLowerCase() === name.toLowerCase());
@@ -1491,6 +1537,7 @@
         }
 
         function openRenameCategoryModal() {
+            if (!ensureAuthenticated()) return;
             syncActiveDataFromTextarea();
             const cat = getActiveCategory();
             if (!cat) return;
@@ -1507,6 +1554,7 @@
                         text: "Simpan Nama",
                         class: "btn-modal-confirm",
                         onClick: () => {
+                            if (!ensureAuthenticated()) return;
                             const newName = document.getElementById('modalInput').value.trim().toUpperCase();
                             if (!newName) return;
                             const duplicate = menuCatalog.foodCategories.some(c => c.id !== cat.id && c.name.toLowerCase() === newName.toLowerCase());
@@ -1525,6 +1573,7 @@
         }
 
         function openDeleteCategoryModal() {
+            if (!ensureAuthenticated()) return;
             syncActiveDataFromTextarea();
             if (menuCatalog.foodCategories.length <= 1) {
                 showModal({
@@ -1547,6 +1596,7 @@
                         text: "Hapus Kategori",
                         class: "btn-modal-danger",
                         onClick: () => {
+                            if (!ensureAuthenticated()) return;
                             menuCatalog.foodCategories = menuCatalog.foodCategories.filter(c => c.id !== cat.id);
                             activeCategoryId = menuCatalog.foodCategories[0].id;
                             setUnsavedState(true);
@@ -1560,6 +1610,7 @@
 
         /* ================= SIMPAN & SINKRONISASI ================= */
         async function saveCatalogToCloud(showAlert = false) {
+            if (!ensureAuthenticated()) return false;
             syncActiveDataFromTextarea();
             renderAll();
 
@@ -1605,6 +1656,7 @@
 
         function goBackHome() {
             if (!hasUnsavedChanges) {
+                executeLogout();
                 window.location.href = 'index.html';
                 return;
             }
@@ -1618,7 +1670,10 @@
                     {
                         text: "Keluar Tanpa Simpan",
                         class: "btn-modal-danger",
-                        onClick: () => { window.location.href = 'index.html'; }
+                        onClick: () => {
+                            executeLogout();
+                            window.location.href = 'index.html';
+                        }
                     },
                     {
                         text: "Simpan & Kembali",
@@ -1626,6 +1681,7 @@
                         onClick: async () => {
                             closeModal();
                             await saveCatalogToCloud(false);
+                            executeLogout();
                             window.location.href = 'index.html';
                         }
                     }
@@ -1674,13 +1730,23 @@
             }
         });
 
-        /* ================= INISIALISASI ================= */
+        /* ================= INISIALISASI (SELALU MULAI TERKUNCI) ================= */
         window.addEventListener('load', () => {
-            if (sessionStorage.getItem(SESSION_AUTH_KEY) === 'true') {
-                enterAdminApp();
-            } else {
-                showLoginGate();
+            clearLegacySessionKeys();
+            isAuthenticated = false;
+            showLoginGate();
+        });
+
+        // Kunci ulang jika halaman dipulihkan dari back-forward cache (tombol Back browser)
+        window.addEventListener('pageshow', (e) => {
+            if (e.persisted) {
+                executeLogout();
             }
+        });
+
+        window.addEventListener('pagehide', () => {
+            clearLegacySessionKeys();
+            isAuthenticated = false;
         });
     </script>
 </body>
