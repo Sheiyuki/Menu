@@ -50,6 +50,11 @@
             border: 2px solid #eef1f5;
         }
 
+        /* Elemen Khusus Cetak */
+        .print-only {
+            display: none !important;
+        }
+
         /* Header dengan Logo Bakmi Golek */
         .header {
             display: flex;
@@ -704,91 +709,399 @@
             .menu-grid { grid-template-columns: 1fr; }
         }
 
+        /* ================= PRINT LAYOUT ================= */
         @media print {
-            @page { size: A4 portrait; margin: 14mm; }
-            body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; }
-            .container { box-shadow: none !important; border: none !important; max-width: 100% !important; width: 100% !important; padding: 0 !important; }
-            .no-print { display: none !important; }
-            .header { border-bottom: 2px solid #000000 !important; margin-bottom: 18px !important; padding-bottom: 10px !important; }
-            .header-text h1, .header-text p { color: #000000 !important; }
-            .logo-wrap { filter: grayscale(100%); width: 52px; height: 52px; }
-            table { width: 100% !important; table-layout: auto !important; border-collapse: collapse !important; }
-            th, td { border: 1px solid #000000 !important; color: #000000 !important; background: transparent !important; padding: 8px 10px !important; }
-            th { font-weight: bold !important; }
-            .cell-placeholder, .cell-add-hint { display: none !important; }
-            .cell-items { color: #000000 !important; }
+            @page {
+                size: A4 portrait;
+                margin: 14mm;
+            }
+
+            body {
+                display: block !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .container {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                border-radius: 0 !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            /* Halaman 1: Rekap Total Menu */
+            .print-summary-page {
+                page-break-after: always;
+                break-after: page;
+            }
+
+            .print-summary-header {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                border-bottom: 2px solid #000000;
+                padding-bottom: 10px;
+                margin-bottom: 14px;
+            }
+
+            .print-summary-brand {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .print-summary-header h1 {
+                font-size: 1.28rem;
+                font-weight: 900;
+                color: #000000;
+                line-height: 1.2;
+            }
+
+            .print-summary-header p {
+                font-size: 0.8rem;
+                font-weight: 700;
+                color: #333333;
+                margin-top: 2px;
+            }
+
+            .print-meta-date {
+                text-align: right;
+                font-size: 0.76rem;
+                font-weight: 700;
+                color: #333333;
+                white-space: nowrap;
+            }
+
+            .summary-stats {
+                display: flex !important;
+                gap: 10px;
+                margin-bottom: 16px;
+            }
+
+            .summary-stat-box {
+                flex: 1;
+                border: 1.5px solid #000000;
+                padding: 8px 10px;
+                text-align: center;
+            }
+
+            .summary-stat-label {
+                font-size: 0.72rem;
+                font-weight: 800;
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+                color: #333333;
+            }
+
+            .summary-stat-value {
+                font-size: 1.2rem;
+                font-weight: 900;
+                color: #000000;
+                margin-top: 1px;
+            }
+
+            .summary-section {
+                margin-bottom: 18px;
+            }
+
+            .summary-section-title {
+                font-size: 0.92rem;
+                font-weight: 900;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                margin-bottom: 6px;
+                color: #000000;
+            }
+
+            .table-wrapper {
+                overflow: visible !important;
+                border: none !important;
+                border-radius: 0 !important;
+            }
+
+            table {
+                width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tfoot {
+                display: table-row-group;
+            }
+
+            tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            th, td {
+                border: 1px solid #000000 !important;
+                color: #000000 !important;
+                background: transparent !important;
+                padding: 7px 9px !important;
+                font-size: 0.86rem !important;
+            }
+
+            th {
+                font-weight: 800 !important;
+                background: #efefef !important;
+            }
+
+            .summary-table th,
+            .summary-table td {
+                padding: 6px 9px !important;
+                font-size: 0.85rem !important;
+                vertical-align: middle !important;
+            }
+
+            .summary-table .sum-col-no {
+                width: 40px;
+                text-align: center;
+            }
+
+            .summary-table .sum-col-name {
+                width: auto;
+            }
+
+            .summary-table .sum-col-cat {
+                width: 120px;
+                text-align: center;
+                font-size: 0.78rem !important;
+                font-weight: 700 !important;
+            }
+
+            .summary-table .sum-col-qty {
+                width: 82px;
+                text-align: center;
+                font-weight: 900 !important;
+                font-size: 0.94rem !important;
+            }
+
+            .summary-table tfoot td {
+                background: #f5f5f5 !important;
+                font-weight: 900 !important;
+            }
+
+            .summary-empty-row {
+                text-align: center !important;
+                font-style: italic;
+                color: #444444 !important;
+            }
+
+            /* Halaman 2+: Rincian Pesanan per Pelanggan */
+            .header {
+                border-bottom: 2px solid #000000 !important;
+                margin-bottom: 14px !important;
+                padding-bottom: 10px !important;
+            }
+
+            .header-text h1 {
+                font-size: 1.28rem !important;
+                color: #000000 !important;
+            }
+
+            .header-text p {
+                color: #333333 !important;
+                font-size: 0.8rem !important;
+            }
+
+            .logo-wrap {
+                filter: grayscale(100%);
+                width: 50px;
+                height: 50px;
+            }
+
+            #orderTable .col-no { width: 38px; text-align: center; }
+            #orderTable .col-nama { width: 22%; }
+            #orderTable .col-makanan { width: 39%; }
+            #orderTable .col-minuman { width: 39%; }
+
+            .cell-placeholder,
+            .cell-add-hint {
+                display: none !important;
+            }
+
+            .cell-items {
+                color: #000000 !important;
+            }
         }
     </style>
 </head>
 <body>
 
     <div class="container">
-        <div class="header">
-            <div class="header-brand">
-                <div class="logo-wrap">
-                    <img src="LOGO Bakmi Golek.png" alt="Logo Bakmi Golek" class="brand-logo"
-                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                    <svg class="logo-fallback" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Bakmi Golek">
-                        <circle cx="100" cy="100" r="99" fill="#F9D423"/>
-                        <rect x="92" y="1" width="16" height="26" fill="#13A544"/>
-                        <rect x="122" y="3" width="16" height="24" fill="#E01E2B"/>
-                        <rect x="92" y="173" width="16" height="26" fill="#13A544"/>
-                        <rect x="122" y="173" width="16" height="24" fill="#E01E2B"/>
-                        <text x="100" y="92" text-anchor="middle" fill="#E01E2B" font-family="Georgia, serif" font-weight="900" font-size="48" textLength="126" lengthAdjust="spacingAndGlyphs">BAKMI</text>
-                        <text x="100" y="150" text-anchor="middle" fill="#E01E2B" font-family="Georgia, serif" font-weight="900" font-size="50" textLength="126" lengthAdjust="spacingAndGlyphs">GOLEK</text>
-                        <text x="64" y="174" text-anchor="middle" fill="#13A544" font-family="Nunito, sans-serif" font-weight="800" font-size="14">sejak 1984</text>
-                    </svg>
+
+        <!-- ================= HALAMAN 1 (KHUSUS PRINT): REKAP TOTAL MENU ================= -->
+        <section class="print-only print-summary-page" id="printSummaryPage">
+            <div class="print-summary-header">
+                <div class="print-summary-brand">
+                    <div class="logo-wrap">
+                        <img src="LOGO Bakmi Golek.png" alt="Logo Bakmi Golek" class="brand-logo"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <svg class="logo-fallback" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Bakmi Golek">
+                            <circle cx="100" cy="100" r="99" fill="#F9D423"/>
+                            <rect x="92" y="1" width="16" height="26" fill="#13A544"/>
+                            <rect x="122" y="3" width="16" height="24" fill="#E01E2B"/>
+                            <rect x="92" y="173" width="16" height="26" fill="#13A544"/>
+                            <rect x="122" y="173" width="16" height="24" fill="#E01E2B"/>
+                            <text x="100" y="92" text-anchor="middle" fill="#E01E2B" font-family="Georgia, serif" font-weight="900" font-size="48" textLength="126" lengthAdjust="spacingAndGlyphs">BAKMI</text>
+                            <text x="100" y="150" text-anchor="middle" fill="#E01E2B" font-family="Georgia, serif" font-weight="900" font-size="50" textLength="126" lengthAdjust="spacingAndGlyphs">GOLEK</text>
+                            <text x="64" y="174" text-anchor="middle" fill="#13A544" font-family="Nunito, sans-serif" font-weight="800" font-size="14">sejak 1984</text>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1>Rekap Total Menu BAKMI GOLEK</h1>
+                        <p>sejak 1984 &bull; Ringkasan Total Masakan &amp; Minuman</p>
+                    </div>
                 </div>
-                <div class="header-text">
-                    <h1>Daftar Pemesanan Menu BAKMI GOLEK</h1>
-                    <p>sejak 1984</p>
+                <div class="print-meta-date" id="printTimestamp">Dicetak: -</div>
+            </div>
+
+            <div class="summary-stats">
+                <div class="summary-stat-box">
+                    <div class="summary-stat-label">Total Pemesan</div>
+                    <div class="summary-stat-value" id="statTotalPemesan">0</div>
+                </div>
+                <div class="summary-stat-box">
+                    <div class="summary-stat-label">Total Porsi Makanan</div>
+                    <div class="summary-stat-value" id="statTotalMakanan">0x</div>
+                </div>
+                <div class="summary-stat-box">
+                    <div class="summary-stat-label">Total Gelas Minuman</div>
+                    <div class="summary-stat-value" id="statTotalMinuman">0x</div>
                 </div>
             </div>
-            <div class="autosave-status no-print" id="saveStatus">
-                <i class="fa-solid fa-cloud-check"></i> Tersimpan
+
+            <div class="summary-section">
+                <div class="summary-section-title">Total Makanan</div>
+                <table class="summary-table">
+                    <thead>
+                        <tr>
+                            <th class="sum-col-no">No.</th>
+                            <th class="sum-col-name">Nama Menu</th>
+                            <th class="sum-col-cat">Kategori</th>
+                            <th class="sum-col-qty">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryFoodBody"></tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" style="text-align: right;">Total Porsi Makanan</td>
+                            <td class="sum-col-qty" id="summaryFoodSubtotal">0x</td>
+                        </tr>
+                    </tfoot>
+                </table>
             </div>
-        </div>
 
-        <div class="actions no-print">
-            <button class="btn btn-add" id="btnAdd" onclick="addRow()">
-                <i class="fa-solid fa-plus"></i> Tambah
-            </button>
-            <button class="btn btn-delete-mode" id="btnDelete" onclick="handleDeleteButtonClick()">
-                <i class="fa-solid fa-trash"></i> HAPUS
-            </button>
-            <a href="edit-menu.html" class="btn btn-edit-menu">
-                <i class="fa-solid fa-pen-to-square"></i> Edit Menu
-            </a>
-            <button class="btn btn-save" onclick="manualSave()">
-                <i class="fa-solid fa-floppy-disk"></i> SIMPAN
-            </button>
-            <button class="btn btn-print" onclick="window.print()">
-                <i class="fa-solid fa-print"></i> PRINT
-            </button>
-        </div>
+            <div class="summary-section">
+                <div class="summary-section-title">Total Minuman</div>
+                <table class="summary-table">
+                    <thead>
+                        <tr>
+                            <th class="sum-col-no">No.</th>
+                            <th class="sum-col-name">Nama Menu</th>
+                            <th class="sum-col-qty">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryDrinkBody"></tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2" style="text-align: right;">Total Gelas Minuman</td>
+                            <td class="sum-col-qty" id="summaryDrinkSubtotal">0x</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
 
-        <div class="hint-bar no-print">
-            <i class="fa-solid fa-circle-info"></i>
-            <span>Ketik nama langsung di kolom <b>Nama</b>, lalu klik kolom <b>Makanan</b> atau <b>Minuman</b> untuk memilih menu dan jumlah (Qty 1–9).</span>
-        </div>
+        <!-- ================= HALAMAN UTAMA (HALAMAN 2+ SAAT PRINT) ================= -->
+        <section class="detail-order-page">
+            <div class="header">
+                <div class="header-brand">
+                    <div class="logo-wrap">
+                        <img src="LOGO Bakmi Golek.png" alt="Logo Bakmi Golek" class="brand-logo"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <svg class="logo-fallback" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Bakmi Golek">
+                            <circle cx="100" cy="100" r="99" fill="#F9D423"/>
+                            <rect x="92" y="1" width="16" height="26" fill="#13A544"/>
+                            <rect x="122" y="3" width="16" height="24" fill="#E01E2B"/>
+                            <rect x="92" y="173" width="16" height="26" fill="#13A544"/>
+                            <rect x="122" y="173" width="16" height="24" fill="#E01E2B"/>
+                            <text x="100" y="92" text-anchor="middle" fill="#E01E2B" font-family="Georgia, serif" font-weight="900" font-size="48" textLength="126" lengthAdjust="spacingAndGlyphs">BAKMI</text>
+                            <text x="100" y="150" text-anchor="middle" fill="#E01E2B" font-family="Georgia, serif" font-weight="900" font-size="50" textLength="126" lengthAdjust="spacingAndGlyphs">GOLEK</text>
+                            <text x="64" y="174" text-anchor="middle" fill="#13A544" font-family="Nunito, sans-serif" font-weight="800" font-size="14">sejak 1984</text>
+                        </svg>
+                    </div>
+                    <div class="header-text">
+                        <h1>Daftar Pemesanan Menu BAKMI GOLEK</h1>
+                        <p class="no-print">sejak 1984</p>
+                        <p class="print-only">sejak 1984 &bull; Rincian Pesanan per Pelanggan</p>
+                    </div>
+                </div>
+                <div class="autosave-status no-print" id="saveStatus">
+                    <i class="fa-solid fa-cloud-check"></i> Tersimpan
+                </div>
+            </div>
 
-        <div class="table-wrapper">
-            <table id="orderTable">
-                <thead>
-                    <tr>
-                        <th class="col-no">No.</th>
-                        <th class="col-nama"><i class="fa-solid fa-user no-print"></i> Nama</th>
-                        <th class="col-makanan"><i class="fa-solid fa-bowl-food no-print"></i> Makanan</th>
-                        <th class="col-minuman"><i class="fa-solid fa-mug-hot no-print"></i> Minuman</th>
-                    </tr>
-                </thead>
-                <tbody id="tableBody"></tbody>
-            </table>
-        </div>
+            <div class="actions no-print">
+                <button class="btn btn-add" id="btnAdd" onclick="addRow()">
+                    <i class="fa-solid fa-plus"></i> Tambah
+                </button>
+                <button class="btn btn-delete-mode" id="btnDelete" onclick="handleDeleteButtonClick()">
+                    <i class="fa-solid fa-trash"></i> HAPUS
+                </button>
+                <a href="edit-menu.html" class="btn btn-edit-menu">
+                    <i class="fa-solid fa-pen-to-square"></i> Edit Menu
+                </a>
+                <button class="btn btn-save" onclick="manualSave()">
+                    <i class="fa-solid fa-floppy-disk"></i> SIMPAN
+                </button>
+                <button class="btn btn-print" onclick="printOrders()">
+                    <i class="fa-solid fa-print"></i> PRINT
+                </button>
+            </div>
+
+            <div class="hint-bar no-print">
+                <i class="fa-solid fa-circle-info"></i>
+                <span>Ketik nama langsung di kolom <b>Nama</b>, lalu klik kolom <b>Makanan</b> atau <b>Minuman</b> untuk memilih menu dan jumlah (Qty 1–9).</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="orderTable">
+                    <thead>
+                        <tr>
+                            <th class="col-no">No.</th>
+                            <th class="col-nama"><i class="fa-solid fa-user no-print"></i> Nama</th>
+                            <th class="col-makanan"><i class="fa-solid fa-bowl-food no-print"></i> Makanan</th>
+                            <th class="col-minuman"><i class="fa-solid fa-mug-hot no-print"></i> Minuman</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </section>
     </div>
 
     <!-- Modal Pilih Menu & Qty -->
-    <div class="modal-overlay" id="menuPickerModal">
+    <div class="modal-overlay no-print" id="menuPickerModal">
         <div class="modal-box picker-box">
             <div class="picker-header">
                 <div>
@@ -842,7 +1155,7 @@
     </div>
 
     <!-- Custom Modal Popup Konfirmasi/Notifikasi -->
-    <div class="modal-overlay" id="customModal">
+    <div class="modal-overlay no-print" id="customModal">
         <div class="modal-box">
             <div class="modal-icon" id="modalIcon">⚠️</div>
             <div class="modal-title" id="modalTitle">Konfirmasi</div>
@@ -973,6 +1286,154 @@
             });
         }
 
+        /* ================= REKAP TOTAL MENU (HALAMAN 1 PRINT) ================= */
+        function parseOrderEntries(rawText) {
+            if (!rawText) return [];
+            const parts = String(rawText)
+                .replace(/\r\n/g, '\n')
+                .replace(/\r/g, '\n')
+                .split(/\n+|;\s*|,\s*(?=\d+\s*[x×]\s+)/i)
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            const results = [];
+            parts.forEach(part => {
+                let qty = 1;
+                let name = part;
+
+                // Format "2x Nasi Putih", "2 x Nasi Putih", atau "2× Nasi Putih"
+                const prefixMatch = part.match(/^(\d+)\s*[x×]\s+(.+)$/i);
+                if (prefixMatch) {
+                    qty = parseInt(prefixMatch[1], 10);
+                    name = prefixMatch[2].trim();
+                } else {
+                    // Format "Nasi Putih 2x" atau "Nasi Putih (2x)"
+                    const suffixMatch = part.match(/^(.+?)\s*\(?(\d+)\s*[x×]\)?$/i);
+                    if (suffixMatch) {
+                        name = suffixMatch[1].trim();
+                        qty = parseInt(suffixMatch[2], 10);
+                    }
+                }
+
+                name = name.replace(/\s+/g, ' ').trim();
+                if (name && qty > 0) {
+                    results.push({ name, qty });
+                }
+            });
+
+            return results;
+        }
+
+        function buildFoodCategoryLookup() {
+            const map = new Map();
+            menuCatalog.foodCategories.forEach((cat, catIdx) => {
+                cat.items.forEach(item => {
+                    const key = item.replace(/\s+/g, ' ').trim().toLowerCase();
+                    if (!map.has(key)) {
+                        map.set(key, { name: cat.name, order: catIdx });
+                    }
+                });
+            });
+            return map;
+        }
+
+        function aggregateOrders(field) {
+            const totals = new Map();
+            orders.forEach(order => {
+                const entries = parseOrderEntries(order[field]);
+                entries.forEach(({ name, qty }) => {
+                    const key = name.toLowerCase();
+                    if (totals.has(key)) {
+                        totals.get(key).qty += qty;
+                    } else {
+                        totals.set(key, { name, qty });
+                    }
+                });
+            });
+            return Array.from(totals.values());
+        }
+
+        function renderPrintSummary() {
+            const now = new Date();
+            const timestampText = now.toLocaleString('id-ID', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            document.getElementById('printTimestamp').textContent = `Dicetak: ${timestampText}`;
+
+            const totalPeople = orders.filter(o =>
+                (o.nama || '').trim() || (o.makanan || '').trim() || (o.minuman || '').trim()
+            ).length;
+
+            // Agregasi & urutkan Makanan berdasarkan kategori lalu abjad
+            const foodLookup = buildFoodCategoryLookup();
+            const foodTotals = aggregateOrders('makanan').map(item => {
+                const catInfo = foodLookup.get(item.name.toLowerCase()) || { name: 'Lainnya', order: 9999 };
+                return { ...item, category: catInfo.name, catOrder: catInfo.order };
+            });
+            foodTotals.sort((a, b) => {
+                if (a.catOrder !== b.catOrder) return a.catOrder - b.catOrder;
+                return a.name.localeCompare(b.name, 'id', { sensitivity: 'base' });
+            });
+
+            // Agregasi & urutkan Minuman berdasarkan abjad
+            const drinkTotals = aggregateOrders('minuman');
+            drinkTotals.sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
+
+            const totalFoodQty = foodTotals.reduce((sum, item) => sum + item.qty, 0);
+            const totalDrinkQty = drinkTotals.reduce((sum, item) => sum + item.qty, 0);
+
+            document.getElementById('statTotalPemesan').textContent = totalPeople;
+            document.getElementById('statTotalMakanan').textContent = `${totalFoodQty}x`;
+            document.getElementById('statTotalMinuman').textContent = `${totalDrinkQty}x`;
+
+            // Isi tabel Total Makanan
+            const foodBody = document.getElementById('summaryFoodBody');
+            foodBody.innerHTML = '';
+            if (foodTotals.length === 0) {
+                foodBody.innerHTML = `<tr><td colspan="4" class="summary-empty-row">Belum ada pesanan makanan</td></tr>`;
+            } else {
+                foodTotals.forEach((item, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="sum-col-no">${idx + 1}</td>
+                        <td class="sum-col-name">${escapeHtml(item.name)}</td>
+                        <td class="sum-col-cat">${escapeHtml(item.category)}</td>
+                        <td class="sum-col-qty">${item.qty}x</td>
+                    `;
+                    foodBody.appendChild(tr);
+                });
+            }
+            document.getElementById('summaryFoodSubtotal').textContent = `${totalFoodQty}x`;
+
+            // Isi tabel Total Minuman
+            const drinkBody = document.getElementById('summaryDrinkBody');
+            drinkBody.innerHTML = '';
+            if (drinkTotals.length === 0) {
+                drinkBody.innerHTML = `<tr><td colspan="3" class="summary-empty-row">Belum ada pesanan minuman</td></tr>`;
+            } else {
+                drinkTotals.forEach((item, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="sum-col-no">${idx + 1}</td>
+                        <td class="sum-col-name">${escapeHtml(item.name)}</td>
+                        <td class="sum-col-qty">${item.qty}x</td>
+                    `;
+                    drinkBody.appendChild(tr);
+                });
+            }
+            document.getElementById('summaryDrinkSubtotal').textContent = `${totalDrinkQty}x`;
+        }
+
+        function printOrders() {
+            renderPrintSummary();
+            window.print();
+        }
+
+        /* ================= TABEL UTAMA ================= */
         function renderTable() {
             sortOrdersList();
             const tbody = document.getElementById('tableBody');
@@ -1024,6 +1485,7 @@
             });
 
             updateDeleteButtonUI();
+            renderPrintSummary();
         }
 
         function buildMenuCell(rawValue, field, index, placeholderText, iconClass) {
@@ -1517,6 +1979,7 @@
                 if (doc.exists) {
                     menuCatalog = normalizeCatalog(doc.data());
                     localStorage.setItem(STORAGE_CATALOG_KEY, JSON.stringify(menuCatalog));
+                    renderPrintSummary();
                     if (isPickerOpen && pickerState.selectedMenuName === "") {
                         renderPickerCategoryTabs();
                         renderPickerMenuList();
@@ -1526,6 +1989,9 @@
                 console.warn("Realtime listener katalog menu terhambat, memakai data lokal:", error);
             });
         }
+
+        // Pastikan rekap selalu terbarui sebelum cetak (termasuk via Ctrl+P)
+        window.addEventListener('beforeprint', renderPrintSummary);
 
         // Tutup modal picker jika klik di luar kotak
         document.getElementById('menuPickerModal').addEventListener('click', (e) => {
