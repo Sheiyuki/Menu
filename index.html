@@ -28,6 +28,10 @@
             --text-color: #2d3436;
             --muted-text: #636e72;
             --border-color: #dfe6e9;
+            --highlight-bg: #dbeafe;
+            --highlight-hover: #bfdbfe;
+            --highlight-accent: #2563eb;
+            --highlight-soft: #eff6ff;
         }
 
         * {
@@ -234,7 +238,7 @@
             color: #9a3412;
             padding: 10px 14px;
             border-radius: 12px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             font-size: 0.86rem;
             font-weight: 700;
             line-height: 1.4;
@@ -247,6 +251,62 @@
         .lock-banner i {
             font-size: 1rem;
             flex-shrink: 0;
+        }
+
+        /* Legenda Perubahan Terakhir (Khusus Layar, Tidak Ikut Print/PDF) */
+        .last-edited-legend {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            background: var(--highlight-soft);
+            border: 1.5px solid #bfdbfe;
+            color: #1e40af;
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-size: 0.81rem;
+            font-weight: 700;
+            line-height: 1.35;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .last-edited-legend.active {
+            display: flex;
+        }
+
+        .last-edited-legend:hover {
+            background: #dbeafe;
+            border-color: #93c5fd;
+        }
+
+        .legend-swatch {
+            width: 13px;
+            height: 13px;
+            border-radius: 4px;
+            background: var(--highlight-bg);
+            border-left: 4px solid var(--highlight-accent);
+            border-top: 1px solid #93c5fd;
+            border-right: 1px solid #93c5fd;
+            border-bottom: 1px solid #93c5fd;
+            flex-shrink: 0;
+        }
+
+        .legend-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .legend-jump {
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: var(--highlight-accent);
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
         }
 
         /* Tabel */
@@ -344,7 +404,8 @@
             cursor: default;
         }
 
-        td.editable:focus {
+        td.editable:focus,
+        td.editable.last-edited-cell:focus {
             background-color: #e8f8f5;
             box-shadow: inset 0 0 0 2px var(--secondary-color);
         }
@@ -363,6 +424,53 @@
             background-color: #fff9dc !important;
         }
 
+        /* ================= PENANDA SEL TERAKHIR DIUBAH ================= */
+        table td.last-edited-cell,
+        table tr:nth-child(even) td.last-edited-cell {
+            background-color: var(--highlight-bg);
+            box-shadow: inset 4px 0 0 0 var(--highlight-accent);
+        }
+
+        body:not(.delete-mode-active):not(.orders-locked) td.menu-picker-cell.last-edited-cell:hover {
+            background-color: var(--highlight-hover) !important;
+        }
+
+        .last-edited-badge {
+            display: block;
+            width: fit-content;
+            margin-top: 5px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background-color: var(--highlight-accent);
+            color: #ffffff;
+            font-size: 0.66rem;
+            font-weight: 800;
+            line-height: 1.45;
+            letter-spacing: 0.2px;
+        }
+
+        /* Pada kolom Nama (contentEditable), pakai ::after agar tidak mengganggu kursor & innerText */
+        td.col-nama.last-edited-cell::after {
+            content: attr(data-updated-label);
+            display: block;
+            width: fit-content;
+            margin-top: 5px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background-color: var(--highlight-accent);
+            color: #ffffff;
+            font-size: 0.66rem;
+            font-weight: 800;
+            line-height: 1.45;
+            letter-spacing: 0.2px;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        td.col-nama.last-edited-cell:focus::after {
+            display: none;
+        }
+
         .cell-placeholder {
             color: #9aa5b1;
             font-weight: 700;
@@ -370,6 +478,10 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
+        }
+
+        td.last-edited-cell .cell-placeholder {
+            color: #475569;
         }
 
         .cell-items {
@@ -406,16 +518,23 @@
             cursor: pointer;
         }
 
-        tr.row-selected-delete td {
+        tr.row-selected-delete td,
+        tr.row-selected-delete td.last-edited-cell {
             background-color: #ff9f43 !important;
             color: #ffffff !important;
             font-weight: 800 !important;
+            box-shadow: none !important;
         }
 
         tr.row-selected-delete .cell-items,
         tr.row-selected-delete .cell-placeholder,
         tr.row-selected-delete td.col-no {
             color: #ffffff !important;
+        }
+
+        tr.row-selected-delete .last-edited-badge,
+        tr.row-selected-delete td.col-nama.last-edited-cell::after {
+            display: none !important;
         }
 
         /* Modal Umum, Modal Picker Menu & Modal Login Kunci */
@@ -928,6 +1047,9 @@
             .online-status, .autosave-status { padding: 5px 10px; font-size: 0.74rem; }
             .btn { padding: 8px 10px; font-size: 0.78rem; }
             .lock-banner { font-size: 0.8rem; padding: 9px 11px; }
+            .last-edited-legend { font-size: 0.75rem; padding: 7px 10px; }
+            .legend-jump { display: none; }
+            .last-edited-badge, td.col-nama.last-edited-cell::after { font-size: 0.6rem; padding: 1px 5px; }
             th, td { padding: 8px 5px; font-size: 0.8rem; }
             .col-no { width: 32px; }
             .col-nama { width: 27%; }
@@ -961,7 +1083,9 @@
                 border-radius: 0 !important;
             }
 
-            .no-print {
+            .no-print,
+            .last-edited-legend,
+            .last-edited-badge {
                 display: none !important;
             }
 
@@ -1079,12 +1203,21 @@
                 page-break-inside: avoid;
             }
 
-            th, td {
+            th, td,
+            table td.last-edited-cell,
+            table tr:nth-child(even) td.last-edited-cell {
                 border: 1px solid #000000 !important;
                 color: #000000 !important;
                 background: transparent !important;
+                background-color: transparent !important;
+                box-shadow: none !important;
                 padding: 7px 9px !important;
                 font-size: 0.86rem !important;
+            }
+
+            td.col-nama.last-edited-cell::after {
+                display: none !important;
+                content: none !important;
             }
 
             th {
@@ -1319,6 +1452,12 @@
                 <span><b>Pemesanan telah dikunci.</b> Daftar pesanan tidak dapat ditambah, dihapus, atau direvisi lagi.</span>
             </div>
 
+            <button type="button" class="last-edited-legend no-print" id="lastEditedLegend" onclick="scrollToLastEditedCell()" title="Klik untuk melihat sel yang terakhir diubah">
+                <span class="legend-swatch"></span>
+                <span class="legend-text" id="lastEditedLegendText"></span>
+                <span class="legend-jump"><i class="fa-solid fa-arrow-down"></i> Lihat</span>
+            </button>
+
             <div class="table-wrapper">
                 <table id="orderTable">
                     <thead>
@@ -1460,6 +1599,7 @@
         }
 
         const STORAGE_ORDERS_KEY = "saved_menu_orders";
+        const STORAGE_LAST_EDITED_KEY = "bakmi_golek_last_edited";
         const STORAGE_CATALOG_KEY = "bakmi_golek_menu_catalog";
         const STORAGE_DEVICE_ID_KEY = "bakmi_golek_device_id";
         const STORAGE_ADMIN_AUTH_KEY = "bakmi_golek_admin_auth_cfg";
@@ -1535,6 +1675,26 @@
             return JSON.parse(JSON.stringify(defaultOrders));
         }
 
+        function loadStoredLastEdited() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(STORAGE_LAST_EDITED_KEY));
+                if (parsed && typeof parsed === 'object' && parsed.field) {
+                    return parsed;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function saveLastEditedToStorage() {
+            try {
+                if (lastEditedInfo) {
+                    localStorage.setItem(STORAGE_LAST_EDITED_KEY, JSON.stringify(lastEditedInfo));
+                } else {
+                    localStorage.removeItem(STORAGE_LAST_EDITED_KEY);
+                }
+            } catch (e) {}
+        }
+
         function loadStoredCatalog() {
             try {
                 const parsed = JSON.parse(localStorage.getItem(STORAGE_CATALOG_KEY));
@@ -1559,6 +1719,8 @@
 
         let orders = loadStoredOrders();
         let lastCloudOrders = null;
+        let lastEditedInfo = loadStoredLastEdited();
+        let lastCloudLastEdited = lastEditedInfo;
         let menuCatalog = loadStoredCatalog();
         let isOrdersLocked = loadStoredLockState();
         let isLockActionInProgress = false;
@@ -1602,6 +1764,138 @@
         function formatCellItems(text) {
             const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
             return lines.map(l => escapeHtml(l)).join('<br>');
+        }
+
+        /* ================= PENANDA PERUBAHAN TERAKHIR (KHUSUS LAYAR) ================= */
+        function ensureRowId(order) {
+            if (!order) return null;
+            if (!order._id) {
+                order._id = generateSimpleId('row');
+            }
+            return order._id;
+        }
+
+        function formatShortTime(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            if (isNaN(d.getTime())) return '';
+            const pad = n => String(n).padStart(2, '0');
+            const now = new Date();
+            const sameDay = d.getFullYear() === now.getFullYear() &&
+                            d.getMonth() === now.getMonth() &&
+                            d.getDate() === now.getDate();
+            const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            return sameDay ? hm : `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${hm}`;
+        }
+
+        function getFieldLabel(field) {
+            if (field === 'makanan') return 'Makanan';
+            if (field === 'minuman') return 'Minuman';
+            return 'Nama';
+        }
+
+        function getFieldColIndex(field) {
+            if (field === 'nama') return 1;
+            if (field === 'makanan') return 2;
+            if (field === 'minuman') return 3;
+            return -1;
+        }
+
+        function setLastEdited(rowIndex, field, detail = '') {
+            const order = orders[rowIndex];
+            if (!order) return;
+            const rowId = ensureRowId(order);
+            lastEditedInfo = {
+                rowId,
+                rowIndex,
+                field,
+                detail: String(detail || '').trim(),
+                at: Date.now()
+            };
+            saveLastEditedToStorage();
+        }
+
+        function resolveLastEditedTarget() {
+            if (!lastEditedInfo || !lastEditedInfo.field) return null;
+            const colIndex = getFieldColIndex(lastEditedInfo.field);
+            if (colIndex === -1) return null;
+
+            let rowIndex = -1;
+            if (lastEditedInfo.rowId) {
+                rowIndex = orders.findIndex(o => o && o._id === lastEditedInfo.rowId);
+            } else if (typeof lastEditedInfo.rowIndex === 'number' && orders[lastEditedInfo.rowIndex]) {
+                rowIndex = lastEditedInfo.rowIndex;
+            }
+
+            if (rowIndex < 0 || !orders[rowIndex]) return null;
+            return { rowIndex, colIndex, field: lastEditedInfo.field, info: lastEditedInfo };
+        }
+
+        function applyLastEditedHighlightToDOM() {
+            const tbody = document.getElementById('tableBody');
+            if (!tbody) return;
+
+            // Bersihkan penanda sebelumnya
+            tbody.querySelectorAll('td.last-edited-cell').forEach(td => {
+                td.classList.remove('last-edited-cell');
+                td.removeAttribute('data-updated-label');
+                td.removeAttribute('title');
+            });
+            tbody.querySelectorAll('.last-edited-badge').forEach(el => el.remove());
+
+            const legend = document.getElementById('lastEditedLegend');
+            const legendText = document.getElementById('lastEditedLegendText');
+            const target = resolveLastEditedTarget();
+
+            if (!target) {
+                if (legend) legend.classList.remove('active');
+                if (legendText) legendText.innerHTML = '';
+                return;
+            }
+
+            const tr = tbody.children[target.rowIndex];
+            const td = tr ? tr.children[target.colIndex] : null;
+            const timeStr = formatShortTime(target.info.at);
+            const badgeText = timeStr ? `Diubah • ${timeStr}` : 'Terakhir diubah';
+            const detailPart = target.info.detail ? ` (${target.info.detail})` : '';
+
+            if (td) {
+                td.classList.add('last-edited-cell');
+                td.title = `Terakhir diubah${detailPart}${timeStr ? ` pukul ${timeStr}` : ''}`;
+
+                if (target.field === 'nama') {
+                    // Pakai CSS ::after di kolom Nama agar contentEditable tidak terganggu
+                    td.setAttribute('data-updated-label', badgeText);
+                } else {
+                    const badge = document.createElement('span');
+                    badge.className = 'last-edited-badge no-print';
+                    badge.textContent = badgeText;
+                    const hint = td.querySelector('.cell-add-hint');
+                    if (hint) {
+                        td.insertBefore(badge, hint);
+                    } else {
+                        td.appendChild(badge);
+                    }
+                }
+            }
+
+            if (legend && legendText) {
+                const order = orders[target.rowIndex];
+                const who = (order.nama || '').trim() || `Baris #${target.rowIndex + 1}`;
+                const fieldLabel = getFieldLabel(target.field);
+                const detailHtml = target.info.detail ? ` <span>(${escapeHtml(target.info.detail)})</span>` : '';
+                const timeHtml = timeStr ? ` • ${escapeHtml(timeStr)}` : '';
+
+                legendText.innerHTML = `Terakhir diubah: <b>${escapeHtml(who)}</b> — ${escapeHtml(fieldLabel)}${detailHtml}${timeHtml}`;
+                legend.classList.add('active');
+            }
+        }
+
+        function scrollToLastEditedCell() {
+            const cell = document.querySelector('#tableBody td.last-edited-cell');
+            if (cell) {
+                cell.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
         }
 
         /* ================= KUNCI / BUKA KUNCI PEMESANAN (AUTH ADMIN) ================= */
@@ -1845,6 +2139,8 @@
             if (Array.isArray(lastCloudOrders)) {
                 orders = JSON.parse(JSON.stringify(lastCloudOrders));
                 saveToLocalStorage();
+                lastEditedInfo = lastCloudLastEdited;
+                saveLastEditedToStorage();
             }
             if (!isLockActionInProgress) {
                 closeModal();
@@ -2256,7 +2552,7 @@
             window.print();
         }
 
-        /* ================= EKSPOR FILE PDF (HALAMAN 1 REKAP A-Z + HALAMAN 2+ RINCIAN) ================= */
+        /* ================= EKSPOR FILE PDF (TANPA PENANDA WARNA PERUBAHAN) ================= */
         function getLogoDataUrlForPdf() {
             try {
                 const imgEl = document.querySelector('.detail-order-page .brand-logo');
@@ -2660,6 +2956,8 @@
                     orders[index].nama = tdNama.innerText.replace(/\n/g, ' ').trim();
                     nameSortDirection = null;
                     updateSortHeaderUI();
+                    setLastEdited(index, 'nama', 'Nama diperbarui');
+                    applyLastEditedHighlightToDOM();
                     saveToLocalStorage();
                     triggerAutosave();
                 });
@@ -2684,6 +2982,7 @@
                 tbody.appendChild(tr);
             });
 
+            applyLastEditedHighlightToDOM();
             updateDeleteButtonUI();
             updateSortHeaderUI();
             renderPrintSummary();
@@ -2810,8 +3109,11 @@
             const order = orders[pickerState.rowIndex];
             if (!order) return;
             const items = String(order[pickerState.field] || '').split('\n').map(s => s.trim()).filter(Boolean);
+            const removedItem = items[itemIdx];
+            if (removedItem === undefined) return;
             items.splice(itemIdx, 1);
             order[pickerState.field] = items.join('\n');
+            setLastEdited(pickerState.rowIndex, pickerState.field, `- ${removedItem}`);
             saveToLocalStorage();
             triggerAutosave();
             renderTable();
@@ -2822,7 +3124,9 @@
             if (isOrdersLocked) return;
             const order = orders[pickerState.rowIndex];
             if (!order) return;
+            if (!String(order[pickerState.field] || '').trim()) return;
             order[pickerState.field] = '';
+            setLastEdited(pickerState.rowIndex, pickerState.field, 'Dikosongkan');
             saveToLocalStorage();
             triggerAutosave();
             renderTable();
@@ -2965,6 +3269,7 @@
             existing.push(formatted);
             order[pickerState.field] = existing.join('\n');
 
+            setLastEdited(pickerState.rowIndex, pickerState.field, `+ ${formatted}`);
             saveToLocalStorage();
             renderTable();
             triggerAutosave();
@@ -3055,6 +3360,16 @@
         function executeDeletion() {
             if (isOrdersLocked) return;
             closeModal();
+
+            // Jika baris yang terakhir diubah ikut terhapus, bersihkan penanda
+            if (lastEditedInfo) {
+                const deletedTarget = resolveLastEditedTarget();
+                if (!deletedTarget || selectedIndicesToDelete.has(deletedTarget.rowIndex) || !lastEditedInfo.rowId) {
+                    lastEditedInfo = null;
+                    saveLastEditedToStorage();
+                }
+            }
+
             orders = orders.filter((_, index) => !selectedIndicesToDelete.has(index));
             saveToLocalStorage();
             exitDeleteMode();
@@ -3118,9 +3433,11 @@
             if (isOrdersLocked && !force) return;
             try {
                 saveToLocalStorage();
+                saveLastEditedToStorage();
 
                 await db.collection("orders").doc("latest_menu").set({
                     items: orders,
+                    lastEdited: lastEditedInfo || null,
                     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
 
@@ -3142,7 +3459,7 @@
         function addRow() {
             if (isOrdersLocked) return;
             if (isDeleteMode) exitDeleteMode();
-            orders.push({ nama: "", makanan: "", minuman: "" });
+            orders.push({ _id: generateSimpleId('row'), nama: "", makanan: "", minuman: "" });
             nameSortDirection = null;
             updateSortHeaderUI();
             saveToLocalStorage();
@@ -3161,13 +3478,16 @@
             renderTable();
             startPresenceTracking();
 
-            // Sinkronisasi daftar pesanan
+            // Sinkronisasi daftar pesanan + metadata sel terakhir diubah
             db.collection("orders").doc("latest_menu").onSnapshot((doc) => {
                 if (doc.exists && Array.isArray(doc.data().items)) {
                     lastCloudOrders = doc.data().items;
+                    lastCloudLastEdited = doc.data().lastEdited || null;
                     if (!isEditing && !isDeleteMode && !isPickerOpen) {
                         orders = JSON.parse(JSON.stringify(lastCloudOrders));
+                        lastEditedInfo = lastCloudLastEdited;
                         saveToLocalStorage();
+                        saveLastEditedToStorage();
                         renderTable();
                     }
                 }
