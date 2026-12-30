@@ -11,6 +11,7 @@
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
     <!-- Library Ekspor PDF (jsPDF & AutoTable) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -112,6 +113,52 @@
             margin-top: 2px;
         }
 
+        .header-status-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .online-status {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #334155;
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            padding: 6px 12px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+        }
+
+        .online-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--brand-green);
+            flex-shrink: 0;
+            animation: onlinePulse 2s ease-in-out infinite;
+        }
+
+        .online-status.offline {
+            color: #64748b;
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .online-status.offline .online-dot {
+            background-color: #94a3b8;
+            animation: none;
+        }
+
+        @keyframes onlinePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(19, 165, 68, 0.45); }
+            50% { box-shadow: 0 0 0 5px rgba(19, 165, 68, 0); }
+        }
+
         .autosave-status {
             font-size: 0.8rem;
             font-weight: 800;
@@ -123,6 +170,7 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            white-space: nowrap;
         }
 
         /* Tombol Aksi */
@@ -734,6 +782,7 @@
             .container { padding: 14px 12px; border-radius: 14px; }
             .logo-wrap { width: 48px; height: 48px; }
             .header-text h1 { font-size: 1.12rem; }
+            .online-status, .autosave-status { padding: 5px 10px; font-size: 0.74rem; }
             .btn { padding: 8px 10px; font-size: 0.78rem; }
             th, td { padding: 8px 5px; font-size: 0.8rem; }
             .col-no { width: 32px; }
@@ -1089,8 +1138,14 @@
                         <p class="print-only">Rincian Pesanan per Pelanggan</p>
                     </div>
                 </div>
-                <div class="autosave-status no-print" id="saveStatus">
-                    <i class="fa-solid fa-cloud-check"></i> Tersimpan
+                <div class="header-status-group no-print">
+                    <div class="online-status" id="onlineStatus" title="Memeriksa jumlah pengunjung aktif...">
+                        <span class="online-dot"></span>
+                        <span id="onlineCountText">...</span>
+                    </div>
+                    <div class="autosave-status" id="saveStatus">
+                        <i class="fa-solid fa-cloud-check"></i> Tersimpan
+                    </div>
                 </div>
             </div>
 
@@ -1215,8 +1270,21 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
+        let rtdb = null;
+        try {
+            rtdb = firebase.database();
+        } catch (e) {
+            console.warn("Realtime Database tidak tersedia, akan memakai fallback Firestore:", e);
+        }
+
         const STORAGE_ORDERS_KEY = "saved_menu_orders";
         const STORAGE_CATALOG_KEY = "bakmi_golek_menu_catalog";
+        const STORAGE_DEVICE_ID_KEY = "bakmi_golek_device_id";
+
+        const RTDB_PRESENCE_PATH = "online_users";
+        const FIRESTORE_PRESENCE_DOC = "active_presence";
+        const FIRESTORE_HEARTBEAT_MS = 50 * 1000;
+        const FIRESTORE_PRESENCE_TTL_MS = 150 * 1000;
 
         const defaultOrders = [
             { nama: "Budi", makanan: "1x Bakmi Golek Spesial\n1x Pangsit Goreng", minuman: "1x Es Teh Manis" },
@@ -1296,6 +1364,19 @@
         // State sortir manual kolom Nama: null | 'asc' (A-Z) | 'desc' (Z-A)
         let nameSortDirection = null;
 
+        // State Presence (pengunjung online)
+        let activePresenceMode = null; // 'rtdb' | 'firestore'
+        let currentDeviceId = null;
+        let currentTabId = null;
+        let rtdbConnectedRef = null;
+        let rtdbOnlineRef = null;
+        let rtdbUserTabRef = null;
+        let rtdbFallbackTimer = null;
+        let presenceUnsubscribe = null;
+        let firestoreHeartbeatTimer = null;
+        let lastFirestorePresenceData = {};
+        let lastFirestoreServerLatestMs = 0;
+
         // State Picker
         let pickerState = {
             rowIndex: null,
@@ -1315,6 +1396,199 @@
             const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
             return lines.map(l => escapeHtml(l)).join('<br>');
         }
+
+        /* ================= PELACAK PENGUNJUNG ONLINE (REAL-TIME) ================= */
+        function generateSimpleId(prefix) {
+            return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+        }
+
+        function getOrCreateDeviceId() {
+            try {
+                let id = localStorage.getItem(STORAGE_DEVICE_ID_KEY);
+                if (!id) {
+                    id = generateSimpleId('dev');
+                    localStorage.setItem(STORAGE_DEVICE_ID_KEY, id);
+                }
+                return id;
+            } catch (e) {
+                return generateSimpleId('dev');
+            }
+        }
+
+        function updateOnlineUI(count, state = 'online') {
+            const box = document.getElementById('onlineStatus');
+            const textEl = document.getElementById('onlineCountText');
+            if (!box || !textEl) return;
+
+            if (state === 'offline') {
+                box.classList.add('offline');
+                textEl.textContent = 'Offline';
+                box.title = 'Tidak terhubung ke server untuk menghitung pengunjung aktif';
+                return;
+            }
+
+            const safeCount = Math.max(1, Number(count) || 1);
+            box.classList.remove('offline');
+            textEl.textContent = `${safeCount} Online`;
+            box.title = `${safeCount} orang sedang mengakses situs ini`;
+        }
+
+        function startPresenceTracking() {
+            currentDeviceId = getOrCreateDeviceId();
+            currentTabId = generateSimpleId('tab');
+
+            if (rtdb) {
+                startRtdbPresence();
+            } else {
+                switchToFirestorePresence();
+            }
+        }
+
+        function startRtdbPresence() {
+            activePresenceMode = 'rtdb';
+            let rtdbConnected = false;
+
+            rtdbConnectedRef = rtdb.ref('.info/connected');
+            rtdbOnlineRef = rtdb.ref(RTDB_PRESENCE_PATH);
+            rtdbUserTabRef = rtdb.ref(`${RTDB_PRESENCE_PATH}/${currentDeviceId}/${currentTabId}`);
+
+            rtdbFallbackTimer = setTimeout(() => {
+                if (!rtdbConnected && activePresenceMode === 'rtdb') {
+                    switchToFirestorePresence();
+                }
+            }, 6000);
+
+            rtdbConnectedRef.on('value', (snap) => {
+                if (activePresenceMode !== 'rtdb') return;
+                if (snap.val() === true) {
+                    rtdbConnected = true;
+                    if (rtdbFallbackTimer) {
+                        clearTimeout(rtdbFallbackTimer);
+                        rtdbFallbackTimer = null;
+                    }
+                    rtdbUserTabRef.onDisconnect().remove()
+                        .then(() => rtdbUserTabRef.set({
+                            connectedAt: firebase.database.ServerValue.TIMESTAMP
+                        }))
+                        .catch((err) => {
+                            console.warn("RTDB presence write gagal, beralih ke Firestore:", err);
+                            switchToFirestorePresence();
+                        });
+                }
+            }, (err) => {
+                console.warn("RTDB connection listener gagal, beralih ke Firestore:", err);
+                switchToFirestorePresence();
+            });
+
+            rtdbOnlineRef.on('value', (snap) => {
+                if (activePresenceMode !== 'rtdb') return;
+                const uniqueDevices = snap.exists() ? snap.numChildren() : 1;
+                updateOnlineUI(uniqueDevices, 'online');
+            }, (err) => {
+                console.warn("RTDB presence read gagal, beralih ke Firestore:", err);
+                switchToFirestorePresence();
+            });
+        }
+
+        function switchToFirestorePresence() {
+            if (activePresenceMode === 'firestore') return;
+            activePresenceMode = 'firestore';
+
+            if (rtdbFallbackTimer) {
+                clearTimeout(rtdbFallbackTimer);
+                rtdbFallbackTimer = null;
+            }
+            if (rtdbConnectedRef) {
+                try { rtdbConnectedRef.off(); } catch (e) {}
+                rtdbConnectedRef = null;
+            }
+            if (rtdbOnlineRef) {
+                try { rtdbOnlineRef.off(); } catch (e) {}
+                rtdbOnlineRef = null;
+            }
+            rtdbUserTabRef = null;
+
+            const presenceDocRef = db.collection("orders").doc(FIRESTORE_PRESENCE_DOC);
+
+            const sendHeartbeat = () => {
+                if (activePresenceMode !== 'firestore') return;
+                const payload = {
+                    [currentDeviceId]: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                if (lastFirestoreServerLatestMs > 0) {
+                    Object.entries(lastFirestorePresenceData).forEach(([id, ms]) => {
+                        if (id !== currentDeviceId && (lastFirestoreServerLatestMs - ms) > FIRESTORE_PRESENCE_TTL_MS * 2) {
+                            payload[id] = firebase.firestore.FieldValue.delete();
+                        }
+                    });
+                }
+
+                presenceDocRef.set(payload, { merge: true }).catch((err) => {
+                    console.warn("Firestore presence heartbeat gagal:", err);
+                    updateOnlineUI(0, 'offline');
+                });
+            };
+
+            sendHeartbeat();
+            clearInterval(firestoreHeartbeatTimer);
+            firestoreHeartbeatTimer = setInterval(sendHeartbeat, FIRESTORE_HEARTBEAT_MS);
+
+            presenceUnsubscribe = presenceDocRef.onSnapshot((doc) => {
+                if (activePresenceMode !== 'firestore') return;
+                if (!doc.exists) {
+                    updateOnlineUI(1, 'online');
+                    return;
+                }
+                const raw = doc.data() || {};
+                const entries = [];
+                const cached = {};
+                let maxMs = 0;
+
+                Object.entries(raw).forEach(([id, val]) => {
+                    if (val && typeof val.toMillis === 'function') {
+                        const ms = val.toMillis();
+                        entries.push({ id, ms });
+                        cached[id] = ms;
+                        if (ms > maxMs) maxMs = ms;
+                    }
+                });
+
+                if (!doc.metadata.hasPendingWrites && maxMs > 0) {
+                    lastFirestorePresenceData = cached;
+                    lastFirestoreServerLatestMs = maxMs;
+                }
+
+                const activeCount = maxMs > 0
+                    ? entries.filter(e => (maxMs - e.ms) <= FIRESTORE_PRESENCE_TTL_MS).length
+                    : 1;
+
+                updateOnlineUI(Math.max(1, activeCount), 'online');
+            }, (err) => {
+                console.warn("Firestore presence listener gagal:", err);
+                updateOnlineUI(0, 'offline');
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && activePresenceMode === 'firestore') {
+                    sendHeartbeat();
+                }
+            });
+        }
+
+        function cleanupPresenceOnExit() {
+            if (activePresenceMode === 'rtdb' && rtdbUserTabRef) {
+                try { rtdbUserTabRef.remove().catch(() => {}); } catch (e) {}
+            } else if (activePresenceMode === 'firestore' && currentDeviceId) {
+                try {
+                    db.collection("orders").doc(FIRESTORE_PRESENCE_DOC).update({
+                        [currentDeviceId]: firebase.firestore.FieldValue.delete()
+                    }).catch(() => {});
+                } catch (e) {}
+            }
+        }
+
+        window.addEventListener('pagehide', cleanupPresenceOnExit);
 
         /* ================= SORTIR MANUAL KOLOM NAMA (A-Z / Z-A) ================= */
         function handleSortKeydown(event) {
@@ -2400,6 +2674,7 @@
         function initRealtimeData() {
             initQtyButtons();
             renderTable();
+            startPresenceTracking();
 
             // Sinkronisasi daftar pesanan
             db.collection("orders").doc("latest_menu").onSnapshot((doc) => {
